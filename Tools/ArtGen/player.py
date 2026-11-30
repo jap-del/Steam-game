@@ -91,8 +91,14 @@ def draw_player(p, blade=0, cloak_wind=0.0):
         cv.px(hdx + 3.0 + math.cos(ang) * 5.0, hdy + 1.3 - math.sin(ang) * 4.9, hexc('#6668ad'))
     # eyes
     blink = p.get('blink', 0)
-    ey = hdy + 1.0
-    if blink:
+    ey = hdy + 1.0 + p.get('eyedy', 0)
+    if p.get('happy', 0):
+        # smiling eyes: little upturned arcs
+        for ex in (hdx + 3.0, hdx + 6.0):
+            cv.px(ex - 1, ey + 1, hexc('#7defff'), top=True)
+            cv.px(ex, ey, hexc('#e8ffff'), top=True)
+            cv.px(ex + 1, ey + 1, hexc('#7defff'), top=True)
+    elif blink:
         cv.px(hdx + 2.5, ey + 0.8, hexc('#7defff'), top=True)
         cv.px(hdx + 3.5, ey + 0.8, hexc('#7defff'), top=True)
         cv.px(hdx + 5.5, ey + 0.8, hexc('#7defff'), top=True)
@@ -107,6 +113,16 @@ def draw_player(p, blade=0, cloak_wind=0.0):
     cv.capsule(nx + 3.2, ny + 1.2, nx + 4.5 + p.get('knot', 0), ny + 4.8, 1.4, 1.0, 'scarf', z=6.2, grp=7)
     # front arm
     draw_arm(cv, r.shF, r.elbF, r.handF, 1.8, 1.6, 'cloak', 'glove', z=7, grp=8, hand_r=1.7)
+    if p.get('palm', 0):
+        # open hand held up, fingers pointing to the sky, palm facing forward
+        hxp, hyp = r.handF
+        cv.capsule(hxp + 0.4, hyp + 0.6, hxp + 0.6, hyp - 3.2, 1.5, 1.3, 'glove', z=7.3, grp=8, bias=0.15)
+        cv.capsule(hxp - 0.8, hyp + 0.2, hxp - 1.9, hyp - 1.4, 0.7, 0.6, 'glove', z=7.25, grp=8)
+    if p.get('finger', 0):
+        hxp, hyp = r.handF
+        ang = p.armF + p.elbF
+        fx, fy = hxp + math.sin(ang) * 3.2, hyp + math.cos(ang) * 3.2
+        cv.capsule(hxp, hyp, fx, fy, 0.75, 0.6, 'glove', z=7.3, grp=8, bias=0.15)
     if blade:
         hxp, hyp = r.handF
         ang = p.get('blade_ang', 0.0)
@@ -188,6 +204,57 @@ def frames():
     p = Pose(legF=-0.2, legB=0.3, bendF=0.5, bendB=0.4, armF=-1.2, armB=1.0, elbF=0.9, elbB=0.6, bob=0.5,
              lean=-0.3, headtilt=-0.2, phase=0.5, scarf_amp=1.8, hood_tip=-1.5, cloak_sway=1.5, blink=1)
     out['hurt'] = [draw_player(p, cloak_wind=-0.6)]
+    out.update(story_frames())
+    return out
+
+
+def calm(i, n, **kw):
+    """Standing pose for story scenes: the idle breath with a light scarf."""
+    p = idle_pose(i, n, breath=1.0)
+    p['scarf_amp'] = 0.7
+    p['scarf_lift'] = 0.35
+    p['scarf_len'] = 5
+    p['cloak_sway'] = 0.4 * math.sin(p.phase)
+    p['hood_tip'] = 0.5 * math.sin(p.phase + 1)
+    p.update(kw)
+    return p
+
+
+def story_frames():
+    """Clips used only in cutscenes: walking, waving, raising a palm, looking, pointing, nodding, bowing."""
+    out = {}
+    walk = []
+    for i in range(6):
+        p = walk_pose(i, 6, stride=0.5, bob=1.0, arm=0.45, lean=0.05)
+        p['scarf_amp'] = 1.0
+        p['scarf_phase'] = p.phase
+        p['scarf_len'] = 5
+        p['cloak_sway'] = -0.3
+        p['hood_tip'] = 0.5
+        walk.append(draw_player(p, cloak_wind=0.3))
+    out['walk'] = walk
+    # wave: front arm up, forearm swinging over the head
+    wave = []
+    for i in range(4):
+        p = calm(i, 4, armF=2.55, elbF=0.45 * math.sin(i / 4 * TAU) - 0.1, armB=-0.1, elbB=0.3, headtilt=-0.08, palm=1)
+        wave.append(draw_player(p))
+    out['wave'] = wave
+    # palm: raise the hand to shoulder height and hold it there
+    palm = []
+    for i, (a, e) in enumerate(((0.7, 0.9), (1.25, 0.55), (1.6, 0.05))):
+        p = calm(1, 4, armF=a, elbF=e, lean=0.04 * i, palm=1 if i else 0)
+        palm.append(draw_player(p))
+    out['palm'] = palm
+    out['joy'] = [draw_player(calm(1, 4, armF=1.6, elbF=0.05, lean=0.08, palm=1, happy=1, headtilt=-0.06))]
+    # looking down at the feet, and up at the sky
+    out['look'] = [draw_player(calm(i, 2, headtilt=0.42, eyedy=1, lean=0.06, armF=0.25, elbF=0.5)) for i in range(2)]
+    out['lookup'] = [draw_player(calm(i, 2, headtilt=-0.4, eyedy=-1, lean=-0.06, hood_tip=1.4)) for i in range(2)]
+    # point far ahead and a little up
+    out['point'] = [draw_player(calm(i, 2, armF=2.05 + 0.04 * i, elbF=0.05, lean=0.05, finger=1)) for i in range(2)]
+    # nod twice
+    out['nod'] = [draw_player(calm(1, 4, headtilt=t, eyedy=1 if t > 0.2 else 0)) for t in (0.4, 0.0, 0.4, 0.0)]
+    # bow: lean forward with the head down
+    out['bow'] = [draw_player(calm(1, 4, lean=l, headtilt=0.3, eyedy=1, armF=0.1, armB=-0.05, crouch=c)) for l, c in ((0.2, 0.5), (0.45, 1.5))]
     return out
 
 
@@ -221,7 +288,7 @@ def shadow_palette():
 if __name__ == '__main__':
     fr = frames()
     allf = []
-    for k in ('idle', 'run', 'jump', 'fall', 'dash', 'attack', 'hurt'):
+    for k in ('idle', 'run', 'jump', 'fall', 'dash', 'attack', 'hurt', 'walk', 'wave', 'palm', 'joy', 'look', 'lookup', 'point', 'nod', 'bow'):
         allf += fr[k]
     preview(allf, scale=5, cols=8, path='prev_player.png')
     sm = shadow_palette()

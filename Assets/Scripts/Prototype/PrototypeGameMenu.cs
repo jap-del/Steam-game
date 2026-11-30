@@ -74,7 +74,7 @@ namespace SteamGame.Prototype
         private bool CanOpenMenu()
         {
             return _choices == null && !_introActive && !_runCleared && Time.frameCount != _introEndFrame && !_restartRequested
-                && _dialogue == null && Time.frameCount != _dialogueEndFrame;
+                && !SceneRunning && Time.frameCount != _sceneEndFrame;
         }
 
         private static bool MenuTogglePressed()

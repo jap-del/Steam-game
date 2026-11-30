@@ -5,7 +5,7 @@ namespace SteamGame.Prototype
     /// <summary>
     /// 화면 표시. 왼쪽 위에 체력과 기술 칸, 가운데 위에 스테이지 진행, 오른쪽 위에 골드와 그림자 조각,
     /// 아래에 조작 키와 보스 체력 막대를 그린다. 보스 등장, 강화 선택, 클리어 화면, 떠오르는 글자도 여기서 그린다.
-    /// 대화 컷신은 PrototypeGameStory.cs에서 그린다.
+    /// 컷신 화면은 PrototypeGameStory.cs에서 그린다.
     /// 그리는 도구는 Ui.cs에 있다.
     /// </summary>
     public sealed partial class PrototypeGame
@@ -100,10 +100,10 @@ namespace SteamGame.Prototype
                 return;
             }
 
-            if (_dialogue != null)
+            if (SceneRunning)
             {
-                // 대화 컷신 동안에는 게임 화면 글자를 숨기고 대사만 보여 준다.
-                DrawDialogue();
+                // 컷신 동안에는 게임 화면 글자를 숨기고 컷신 화면만 보여 준다.
+                DrawScene();
                 GUI.color = Color.white;
                 return;
             }

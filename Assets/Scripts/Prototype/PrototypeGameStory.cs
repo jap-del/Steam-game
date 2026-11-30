@@ -1,56 +1,118 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace SteamGame.Prototype
 {
     /// <summary>
-    /// 이야기 연출: 대화 컷신과 그림자 닻(체크포인트).
+    /// 이야기 연출: 화면에서 인물이 움직이는 컷신과 그림자 닻(체크포인트).
     ///
-    /// 대화 컷신은 보스를 쓰러뜨렸을 때와 큰 사건(새 게임의 도입, 첫 거점)에만 나온다. 대본은 Story.cs에 있다.
-    /// 나오는 동안 게임이 멈추고 화면 위아래에 검은 띠가 친다. 대사는 화면 아래 판에 한 글자씩 써지고,
-    /// 점프, 공격, 상호작용, Space, Enter, 클릭으로 넘긴다(써지는 중이면 한 번에 다 보인다). Esc는 장면 전체를 건너뛴다.
-    /// 장면마다 처음 볼 때만 나온다.
+    /// 컷신은 보스를 쓰러뜨렸을 때와 큰 사건(새 게임의 도입, 첫 거점)에만 나온다. 장면의 연출과 대사는 PrototypeGameScenes.cs에 있다.
+    /// 나오는 동안 게임이 멈추고 화면 위아래에 검은 띠가 친다. 플레이어와 분신은 잠깐 숨고, 그 자리에 컷신 인물(아이, 그림자)이 서서
+    /// 실제 시간으로 움직인다(CutsceneActor). 그림자는 말을 하지 않고, 아이가 한 동작을 언제나 2초 늦게 따라 한다.
+    /// 대사는 화면 아래 판에 한 글자씩 써지고, 점프, 공격, 상호작용, Space, Enter, 클릭으로 넘긴다(써지는 중이면 한 번에 다 보인다).
+    /// Esc는 장면 전체를 건너뛴다. 장면마다 끝까지 보거나 건너뛰면 본 것으로 치고, 다음부터는 나오지 않는다.
+    ///
+    /// 장면의 대본은 코루틴(IEnumerator)이다. Unity의 코루틴 대신 여기서 프레임마다 한 걸음씩 돌려서(SceneTask),
+    /// 건너뛸 때 바로 멈추고 정리할 수 있게 했다.
     ///
     /// 그림자 닻: 3-3의 태엽 기사를 쓰러뜨리면 같은 순간을 되풀이하게 하던 태엽이 더는 감기지 않는다.
-    /// 그래서 그 뒤로는 쓰러져도 판의 처음으로 돌아가지 않고, 3-4 입구에 내려진 닻에서 다시 시작한다.
+    /// 그래서 그 뒤로는 쓰러져도 판의 처음으로 돌아가지 않고, 3-4 입구에 내려진 닻(검게 물든 태엽 열쇠)에서 다시 시작한다.
     /// 닻에 처음 닿은 때(그 방에 들어온 때)의 체력, 골드, 강화로 돌아간다. 걸린 시간과 그림자 조각은 이어진다.
     /// 닻은 판과 함께 저장되므로, 게임을 껐다가 이어해도 남는다(RunSave.cs). 판이 끝나면 지워진다.
     /// 나중에 4스테이지 이후가 생기면 스테이지마다 X-1과 X-4에도 닻이 내려진다.
     /// </summary>
     public sealed partial class PrototypeGame
     {
-        /// <summary>보스를 쓰러뜨린 뒤 대화가 시작되기까지(초, 실제 시간). 쓰러지는 연출을 먼저 보여 준다.</summary>
-        private const float DialogueDelayAfterBoss = 1.6f;
-        /// <summary>방에 들어와서 대화가 시작되기까지(초, 실제 시간).</summary>
-        private const float DialogueDelayOnEnter = 0.5f;
+        /// <summary>보스를 쓰러뜨린 뒤 컷신이 시작되기까지(초, 실제 시간). 쓰러지는 연출을 먼저 보여 준다.</summary>
+        private const float SceneDelayAfterBoss = 1.6f;
+        /// <summary>그 뒤로 플레이어가 땅에 내려서기를 더 기다리는 시간(초). 넘으면 공중에 있어도 시작한다.</summary>
+        private const float SceneGroundWait = 2.5f;
+        /// <summary>방에 들어와서 컷신이 시작되기까지(초, 실제 시간).</summary>
+        private const float SceneDelayOnEnter = 0.5f;
         private const float DialogueCharsPerSecond = 26f;
-        /// <summary>대화가 뜬 직후에 누른 키는 받지 않는다. 공격하다가 그대로 넘겨 버리지 않게.</summary>
+        /// <summary>컷신이 뜬 직후에 누른 키는 받지 않는다. 공격하다가 그대로 넘겨 버리지 않게.</summary>
         private const float DialogueInputDelay = 0.35f;
-        private const float DialogueBarSlide = 0.3f;
+        private const float SceneBarSlide = 0.4f;
+        /// <summary>그림자는 언제나 2초 늦다.</summary>
+        private const float EchoDelay = 2f;
         /// <summary>3스테이지(멈춘 시계탑). 이 스테이지의 3-3을 넘으면 그림자 닻이 생긴다.</summary>
         private const int AnchorStartStage = 3;
         private const float NoticeLifetime = 2.6f;
 
-        private static readonly Vector2 AnchorSize = new Vector2(1f, 1f);
-        private static readonly Color AnchorColor = new Color(0.36f, 0.24f, 0.58f, 1f);
+        private static readonly Vector2 AnchorSize = new Vector2(0.75f, 1.125f);
+        /// <summary>그림자에 닿아 검게 물든 태엽 열쇠의 색. 그림자 닻이다.</summary>
+        private static readonly Color AnchorColor = new Color(0.34f, 0.22f, 0.55f, 1f);
         private static readonly Color DialogueChildColor = new Color(0.78f, 0.66f, 1f, 1f);
 
-        private DialogueLine[] _dialogue;
-        private int _dialogueIndex;
-        private float _dialogueLineAt;
-        private float _dialogueOpenedAt;
-        private int _dialogueEndFrame = -1;
-        /// <summary>곧 시작할 대화. 보스가 쓰러지는 연출이 끝나기를 기다리는 중이다. 기다리는 동안에는 문이 열리지 않는다.</summary>
-        private string _pendingDialogue;
-        private float _pendingDialogueAt;
+        /// <summary>장면의 대본을 한 프레임씩 돌린다. 대본 안에서 다른 대본을 yield return 하면 그것을 먼저 끝까지 돌린다.</summary>
+        private sealed class SceneTask
+        {
+            private readonly Stack<IEnumerator> _stack = new Stack<IEnumerator>();
+
+            public SceneTask(IEnumerator routine)
+            {
+                if (routine != null) _stack.Push(routine);
+            }
+
+            /// <summary>다음 yield까지 돌린다. 끝났으면 false.</summary>
+            public bool Step()
+            {
+                int guard = 0;
+                while (_stack.Count > 0 && guard++ < 1000)
+                {
+                    IEnumerator top = _stack.Peek();
+                    if (!top.MoveNext())
+                    {
+                        _stack.Pop();
+                        continue;
+                    }
+                    if (top.Current is IEnumerator nested)
+                    {
+                        _stack.Push(nested);
+                        continue;
+                    }
+                    return true;
+                }
+                return _stack.Count > 0;
+            }
+        }
+
+        /// <summary>지금 나오는 컷신의 이름. 없으면 null.</summary>
+        private string _sceneId;
+        private SceneTask _sceneMain;
+        private readonly List<SceneTask> _sceneSide = new List<SceneTask>();
+        /// <summary>컷신에서만 쓰는 인물과 무대. 컷신이 끝나면 통째로 사라진다.</summary>
+        private GameObject _sceneRoot;
+        /// <summary>카메라가 바라보는 점.</summary>
+        private Transform _sceneFocus;
+        /// <summary>컷신이 끝나거나 건너뛰었을 때 할 일. 도입 장면은 1-1을 만든다.</summary>
+        private System.Action _sceneOnEnd;
+        private float _sceneOpenedAt;
+        private int _sceneEndFrame = -1;
+        /// <summary>화면을 덮는 검은색(0~1). 장면이 밝아지고 어두워질 때 쓴다.</summary>
+        private float _sceneFade;
+        private bool _lineActive;
+        private string _lineSpeaker;
+        private string _lineText = "";
+        private float _lineAt;
+
+        /// <summary>곧 시작할 컷신. 보스가 쓰러지는 연출이 끝나기를 기다리는 중이다. 기다리는 동안에는 문이 열리지 않는다.</summary>
+        private string _pendingScene;
+        private float _pendingSceneAt;
+        private float _pendingSceneDeadline;
+        /// <summary>이 방에서 쓰러진 보스들. 컷신에서 마지막 말을 하고 사라진다.</summary>
+        private readonly List<CutsceneActor> _fallen = new List<CutsceneActor>();
+
         /// <summary>지금 방의 그림자 닻. 닻이 없는 방이면 null.</summary>
         private SpriteRenderer _anchor;
         private Vector2 _anchorFeet;
         /// <summary>다시 시작하는 까닭이 플레이어가 쓰러진 것인지(다시 시작 키가 아니라).</summary>
         private bool _restartFromDeath;
 
-        /// <summary>대화 컷신이 떠 있는지.</summary>
-        private bool DialogueOpen => _dialogue != null;
+        /// <summary>컷신이 나오고 있는지.</summary>
+        private bool SceneRunning => _sceneId != null;
 
         /// <summary>플레이어가 쓰러졌다. 그림자 닻이 있으면 닻에서, 없으면 판의 처음부터 다시 한다.</summary>
         public void OnPlayerDied()
@@ -59,87 +121,229 @@ namespace SteamGame.Prototype
             _restartFromDeath = true;
         }
 
-        // ---- 대화 컷신 ----
+        // ---- 컷신 진행 ----
 
         /// <summary>
-        /// 아직 보지 않은 장면이면 delay초 뒤에 대화를 띄운다. 띄울 장면이 없거나 이미 본 장면이면 false.
+        /// 아직 보지 않은 장면이면 delay초 뒤에 띄운다. 그 뒤로 groundWait초까지는 플레이어가 땅에 서기를 기다린다.
+        /// 띄울 장면이 없거나 이미 본 장면이면 false.
         /// </summary>
-        private bool QueueDialogue(string id, float delay)
+        private bool QueueScene(string id, float delay, float groundWait)
         {
-            if (Story.Get(id) == null || Story.Seen(id)) return false;
-            _pendingDialogue = id;
-            _pendingDialogueAt = Time.unscaledTime + delay;
+            if (!Story.Has(id) || Story.Seen(id)) return false;
+            _pendingScene = id;
+            _pendingSceneAt = Time.unscaledTime + delay;
+            _pendingSceneDeadline = _pendingSceneAt + groundWait;
             return true;
         }
 
-        /// <summary>기다리던 대화를 띄울 때가 됐으면 띄운다. 띄웠으면 true.</summary>
-        private bool UpdatePendingDialogue()
+        /// <summary>기다리던 컷신을 띄울 때가 됐으면 띄운다. 띄웠으면 true.</summary>
+        private bool UpdatePendingScene()
         {
-            if (_pendingDialogue == null || Time.unscaledTime < _pendingDialogueAt) return false;
-            string id = _pendingDialogue;
-            _pendingDialogue = null;
-            return StartDialogue(id);
+            if (_pendingScene == null) return false;
+            float now = Time.unscaledTime;
+            if (now < _pendingSceneAt) return false;
+            // 아이가 공중에 뜬 채로 장면이 시작되지 않게, 땅에 내려설 때까지 조금 기다린다.
+            if (now < _pendingSceneDeadline && _player != null && !_player.IsGroundedNow) return false;
+
+            string id = _pendingScene;
+            _pendingScene = null;
+            return StartScene(id);
         }
 
-        private bool StartDialogue(string id)
+        private bool StartScene(string id)
         {
-            DialogueLine[] lines = Story.Get(id);
-            if (lines == null || lines.Length == 0) return false;
-
-            _dialogue = lines;
-            _dialogueIndex = 0;
-            _dialogueOpenedAt = Time.unscaledTime;
-            _dialogueLineAt = Time.unscaledTime;
-            // 건너뛰어도 본 것으로 친다.
-            Story.MarkSeen(id);
+            if (SceneRunning) return false;
+            _sceneId = id;
+            _sceneOpenedAt = Time.unscaledTime;
+            _sceneFade = 0f;
+            _sceneOnEnd = null;
+            _lineActive = false;
+            _sceneSide.Clear();
+            _sceneRoot = new GameObject("Cutscene");
+            _sceneFocus = new GameObject("Focus").transform;
+            _sceneFocus.SetParent(_sceneRoot.transform, false);
             Feel.CancelFreeze();
             Time.timeScale = 0f;
+
+            IEnumerator script = SceneScript(id);
+            if (script == null)
+            {
+                EndScene(false);
+                return false;
+            }
+            _sceneMain = new SceneTask(script);
+            // 첫 걸음은 바로 돌린다. 인물이 서기 전의 빈 화면이 한 프레임 보이지 않게.
+            if (!_sceneMain.Step()) EndScene(true);
             return true;
         }
 
-        private void UpdateDialogue()
+        private void UpdateScene()
         {
-            float now = Time.unscaledTime;
-            if (now - _dialogueOpenedAt < DialogueInputDelay) return;
-
-            if (DialogueSkipPressed())
+            if (Time.unscaledTime - _sceneOpenedAt >= DialogueInputDelay && DialogueSkipPressed())
             {
-                EndDialogue();
-                return;
-            }
-            if (!DialogueAdvancePressed()) return;
-
-            if (DialogueVisibleChars() < _dialogue[_dialogueIndex].Text.Length)
-            {
-                // 아직 써지는 중이면 한 번에 다 보여 준다.
-                _dialogueLineAt = now - 1000f;
+                EndScene(true);
                 return;
             }
 
-            _dialogueIndex++;
-            if (_dialogueIndex >= _dialogue.Length)
+            for (int i = _sceneSide.Count - 1; i >= 0; i--)
             {
-                EndDialogue();
-                return;
+                if (!_sceneSide[i].Step()) _sceneSide.RemoveAt(i);
             }
-            _dialogueLineAt = now;
-            Sfx.Play(Sound.Tick, 0.5f);
+            if (_sceneMain != null && !_sceneMain.Step()) EndScene(true);
         }
 
-        private void EndDialogue()
+        /// <summary>
+        /// 컷신을 끝낸다. finished면 본 것으로 적고 끝난 뒤의 일(_sceneOnEnd)을 한다.
+        /// 방이 바뀌는 바람에 끊긴 것이면 아무것도 하지 않고 치우기만 한다.
+        /// </summary>
+        private void EndScene(bool finished)
         {
-            _dialogue = null;
-            _dialogueEndFrame = Time.frameCount;
+            if (_sceneId == null) return;
+
+            string id = _sceneId;
+            System.Action onEnd = _sceneOnEnd;
+            _sceneId = null;
+            _sceneMain = null;
+            _sceneSide.Clear();
+            _sceneOnEnd = null;
+            _lineActive = false;
+            _sceneEndFrame = Time.frameCount;
+            _sceneFade = 0f;
+            _child = null;
+            _shadow = null;
+
+            if (_sceneRoot != null) Destroy(_sceneRoot);
+            _sceneRoot = null;
+            _sceneFocus = null;
+            for (int i = 0; i < _fallen.Count; i++)
+            {
+                if (_fallen[i] != null) Destroy(_fallen[i].gameObject);
+            }
+            _fallen.Clear();
+
+            if (_player != null) _player.SetHidden(false);
+            if (_follow != null)
+            {
+                _follow.Smoothing = _followSmoothing;
+                if (_player != null) _follow.Target = _player.transform;
+                _follow.ZoomTo(1f, 3f);
+            }
+            if (_camera != null) _camera.backgroundColor = StageBuilder.BackgroundFor(_stage);
             Time.timeScale = 1f;
+
+            if (!finished) return;
+            Story.MarkSeen(id);
+            if (onEnd != null) onEnd();
         }
 
-        /// <summary>지금 줄에서 보이는 글자 수.</summary>
-        private int DialogueVisibleChars()
+        /// <summary>방을 새로 만들 때 컷신과 닻을 비운다. 쓰러진 보스는 방과 함께 사라진다.</summary>
+        private void ResetStoryForRoom()
         {
-            if (_dialogue == null) return 0;
-            int length = _dialogue[_dialogueIndex].Text.Length;
-            float since = Time.unscaledTime - _dialogueLineAt;
-            return Mathf.Clamp(Mathf.FloorToInt(since * DialogueCharsPerSecond) + 1, 0, length);
+            if (SceneRunning) EndScene(false);
+            _pendingScene = null;
+            _fallen.Clear();
+            _anchor = null;
+            _hubFolk.Clear();
+        }
+
+        /// <summary>대본과 함께 따로 돌아가는 일(동시에 일어나는 연출).</summary>
+        private void Alongside(IEnumerator routine)
+        {
+            if (routine != null) _sceneSide.Add(new SceneTask(routine));
+        }
+
+        // ---- 대본에서 쓰는 걸음들 ----
+
+        /// <summary>대사 한 줄. 다 읽고 넘길 때까지 기다린다. speaker가 null이면 장면 설명.</summary>
+        private IEnumerator Say(string speaker, string text)
+        {
+            _lineSpeaker = speaker;
+            _lineText = text ?? "";
+            _lineAt = Time.unscaledTime;
+            _lineActive = true;
+            Sfx.Play(Sound.Tick, 0.4f);
+            yield return null;
+
+            while (true)
+            {
+                bool canPress = Time.unscaledTime - _sceneOpenedAt >= DialogueInputDelay && Time.unscaledTime - _lineAt >= 0.12f;
+                if (canPress && DialogueAdvancePressed())
+                {
+                    if (LineVisibleChars() < _lineText.Length)
+                    {
+                        // 아직 써지는 중이면 한 번에 다 보여 준다.
+                        _lineAt = Time.unscaledTime - 1000f;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+                yield return null;
+            }
+            _lineActive = false;
+        }
+
+        private IEnumerator Narrate(string text)
+        {
+            return Say(null, text);
+        }
+
+        /// <summary>인물이 말하는 동안 말하는 동작을 하고, 다 말하면 서 있는다.</summary>
+        private IEnumerator SayBy(CutsceneActor who, string speaker, string text)
+        {
+            if (who != null) who.Play("talk");
+            yield return Say(speaker, text);
+            if (who != null) who.Play("idle");
+        }
+
+        private static IEnumerator Wait(float seconds)
+        {
+            float end = Time.unscaledTime + seconds;
+            while (Time.unscaledTime < end) yield return null;
+        }
+
+        private static IEnumerator WaitWhile(System.Func<bool> condition)
+        {
+            while (condition()) yield return null;
+        }
+
+        /// <summary>duration초 동안 0에서 1로 가는 값을 apply에 넘긴다.</summary>
+        private static IEnumerator Tween(float duration, System.Action<float> apply)
+        {
+            float start = Time.unscaledTime;
+            while (true)
+            {
+                float t = duration <= 0f ? 1f : Mathf.Clamp01((Time.unscaledTime - start) / duration);
+                apply(t);
+                if (t >= 1f) yield break;
+                yield return null;
+            }
+        }
+
+        private IEnumerator FadeTo(float target, float duration)
+        {
+            float from = _sceneFade;
+            return Tween(duration, t => _sceneFade = Mathf.Lerp(from, target, t));
+        }
+
+        /// <summary>카메라가 point를 보며 zoom배로 다가간다(1보다 작으면 가까이). 부드럽게 옮겨 간다.</summary>
+        private void Focus(Vector2 point, float zoom, float smoothing = 3f)
+        {
+            if (_follow == null || _sceneFocus == null) return;
+            _sceneFocus.position = new Vector3(point.x, point.y, 0f);
+            _follow.Target = _sceneFocus;
+            _follow.Smoothing = smoothing;
+            _follow.ZoomTo(zoom, 2.5f);
+        }
+
+        /// <summary>카메라를 point로 바로 옮긴다. 장면이 시작할 때 쓴다.</summary>
+        private void SnapFocus(Vector2 point, float zoom)
+        {
+            Focus(point, zoom);
+            if (_follow == null) return;
+            _follow.ZoomTo(zoom, 1000f);
+            _follow.SnapToTarget();
         }
 
         private static bool DialogueAdvancePressed()
@@ -166,33 +370,64 @@ namespace SteamGame.Prototype
             return gamepad != null && (gamepad.startButton.wasPressedThisFrame || gamepad.buttonEast.wasPressedThisFrame);
         }
 
+        /// <summary>지금 줄에서 보이는 글자 수.</summary>
+        private int LineVisibleChars()
+        {
+            int length = _lineText.Length;
+            float since = Time.unscaledTime - _lineAt;
+            return Mathf.Clamp(Mathf.FloorToInt(since * DialogueCharsPerSecond) + 1, 0, length);
+        }
+
+        // ---- 이야기 사건 ----
+
+        /// <summary>
+        /// 보스가 쓰러졌다. 그 방의 장면을 아직 안 봤으면 보스를 바로 지우지 않고 쓰러진 모습으로 남긴다.
+        /// 컷신에서 마지막 말을 하고 빛이 되어 사라진다.
+        /// </summary>
+        private void LayDownBoss(Enemy enemy)
+        {
+            if (_root == null || enemy == null || !enemy.IsBoss) return;
+            string id = Story.BossScene(_stage, _room);
+            if (!Story.Has(id) || Story.Seen(id)) return;
+
+            Vector2 size = Enemy.SizeOf(enemy.Kind);
+            Vector2 feet = GroundBelow((Vector2)enemy.transform.position - new Vector2(0f, size.y * 0.5f), 8f);
+            string sheet = enemy.Kind.ToString();
+            CutsceneActor fallen = CutsceneActor.Create("Fallen" + sheet, _root.transform, sheet, feet, enemy.Facing, 8);
+            ArtSheet art = ArtLibrary.Get(sheet);
+            ArtClip clip;
+            fallen.Play(art != null && art.TryGetClip("down", out clip) ? "down" : "recover");
+            fallen.SetTint(new Color(0.72f, 0.72f, 0.8f, 1f));
+            _fallen.Add(fallen);
+        }
+
         /// <summary>방의 보스를 모두 쓰러뜨렸다. 그 방의 장면이 있으면 쓰러지는 연출 뒤에 띄운다.</summary>
         private void OnBossesDefeated()
         {
             string id = Story.BossScene(_stage, _room);
-            bool queued = QueueDialogue(id, DialogueDelayAfterBoss);
-            // 이미 본 장면이라 대화가 없으면, 닻이 내려졌다는 것만 알려 준다.
+            bool queued = QueueScene(id, SceneDelayAfterBoss, SceneGroundWait);
+            // 이미 본 장면이라 컷신이 없으면, 닻이 내려졌다는 것만 알려 준다.
             if (!queued && id == Story.ClockKnight && _player != null)
             {
                 ShowNotice("그림자 닻이 내려졌다", Ui.Accent);
             }
         }
 
-        /// <summary>방에 들어왔을 때 나오는 장면. 2스테이지 거점에 처음 들어오면 되찾은 사람들이 맞아 준다.</summary>
-        private void QueueRoomDialogue()
+        /// <summary>방에 들어왔을 때 나오는 장면. 2스테이지 거점에 처음 들어오면 그림자를 되찾은 사람들이 맞아 준다.</summary>
+        private void QueueRoomScene()
         {
             if (_layout != null && _layout.Type == RoomType.Hub && _stage == 2)
             {
-                QueueDialogue(Story.FirstHub, DialogueDelayOnEnter);
+                QueueScene(Story.FirstHub, SceneDelayOnEnter, SceneGroundWait);
             }
         }
 
-        /// <summary>방을 새로 만들 때 대화와 닻을 비운다.</summary>
-        private void ResetStoryForRoom()
+        /// <summary>feet에서 아래로 maxDrop 안의 가장 가까운 땅 위. 없으면 feet 그대로.</summary>
+        private static Vector2 GroundBelow(Vector2 feet, float maxDrop)
         {
-            _dialogue = null;
-            _pendingDialogue = null;
-            _anchor = null;
+            const float lift = 0.3f;
+            float distance = Combat.SolidDistanceBelow(feet + Vector2.up * lift, maxDrop + lift);
+            return distance >= 0f ? new Vector2(feet.x, feet.y + lift - distance) : feet;
         }
 
         // ---- 그림자 닻 ----
@@ -206,7 +441,7 @@ namespace SteamGame.Prototype
         }
 
         /// <summary>
-        /// 그림자 닻이 있는 방에 들어왔다. 입구에 닻을 세우고, 지금 상태를 닻으로 저장한다.
+        /// 그림자 닻이 있는 방에 들어왔다. 입구에 닻(검게 물든 태엽 열쇠)을 꽂고, 지금 상태를 닻으로 저장한다.
         /// 저장한 뒤에 불러야 한다(SaveRun과 같은 내용을 닻에도 적는다).
         /// </summary>
         private void PlaceAnchor(Transform parent, bool announce)
@@ -215,7 +450,7 @@ namespace SteamGame.Prototype
 
             _anchorFeet = _layout.PlayerSpawn + Vector2.right * 1.8f;
             _anchor = PrototypeArt.CreateBox("ShadowAnchor", parent, FeetToCenter(_anchorFeet, AnchorSize), AnchorSize, AnchorColor, 2);
-            PixelSprites.Dress(_anchor, "Gear", AnchorSize);
+            PixelSprites.Dress(_anchor, "WindKey", AnchorSize);
 
             RunSaveData data = BuildSaveData();
             if (data != null) RunSave.WriteCheckpoint(data);
@@ -247,61 +482,24 @@ namespace SteamGame.Prototype
             DrawWorldTag(_anchorFeet + Vector2.up * 1.7f, "그림자 닻", "쓰러지면 여기서", Ui.Accent, null, false, 0.85f);
         }
 
-        private void DrawDialogue()
+        /// <summary>컷신 화면: 검은 막(밝아지고 어두워질 때), 위아래 검은 띠, 대사 판, 넘기기와 건너뛰기 안내.</summary>
+        private void DrawScene()
         {
-            if (_dialogue == null) return;
+            if (!SceneRunning) return;
 
             float now = Time.unscaledTime;
-            float slide = Mathf.Clamp01((now - _dialogueOpenedAt) / DialogueBarSlide);
+            float slide = Mathf.Clamp01((now - _sceneOpenedAt) / SceneBarSlide);
             float eased = 1f - (1f - slide) * (1f - slide);
             float bar = Mathf.Round(Screen.height * 0.1f * eased);
             float edge = Mathf.Max(1f, Mathf.Round(Ui.U(1f)));
 
-            // 화면을 살짝 어둡게 하고, 위아래에 검은 띠를 친다.
-            Ui.Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.01f, 0f, 0.03f, 0.35f * eased));
+            if (_sceneFade > 0.001f) Ui.Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, _sceneFade));
             Ui.Fill(new Rect(0f, 0f, Screen.width, bar), Color.black);
             Ui.Fill(new Rect(0f, Screen.height - bar, Screen.width, bar), Color.black);
-            Ui.Band(new Rect(0f, bar, Screen.width, edge), Ui.Alpha(Ui.Accent, 0.45f * eased));
-            Ui.Band(new Rect(0f, Screen.height - bar - edge, Screen.width, edge), Ui.Alpha(Ui.Accent, 0.45f * eased));
+            Ui.Band(new Rect(0f, bar, Screen.width, edge), Ui.Alpha(Ui.Accent, 0.45f * eased * (1f - _sceneFade)));
+            Ui.Band(new Rect(0f, Screen.height - bar - edge, Screen.width, edge), Ui.Alpha(Ui.Accent, 0.45f * eased * (1f - _sceneFade)));
 
-            DialogueLine line = _dialogue[_dialogueIndex];
-            int shown = DialogueVisibleChars();
-            bool complete = shown >= line.Text.Length;
-            string text = line.Text.Substring(0, shown);
-
-            float width = Mathf.Round(Mathf.Min(Screen.width - Ui.U(40f), Ui.U(560f)));
-            float height = Mathf.Round(Ui.U(84f));
-            float rise = (1f - eased) * Ui.U(12f);
-            var panel = new Rect(Mathf.Round((Screen.width - width) * 0.5f), Mathf.Round(Screen.height - bar - Ui.U(16f) - height + rise), width, height);
-            Ui.Panel(panel, eased);
-
-            float pad = Ui.U(16f);
-            if (line.IsNarration)
-            {
-                // 장면 설명: 이름 없이 가운데에, 조금 흐린 글자로.
-                var inner = new Rect(panel.x + pad, panel.y + Ui.U(8f), panel.width - pad * 2f, panel.height - Ui.U(16f));
-                Ui.Label(inner, text, Ui.Style(11f, false, TextAnchor.MiddleCenter, true), Ui.Alpha(Ui.TextDim, eased), 1f);
-            }
-            else
-            {
-                bool child = line.Speaker == "아이";
-                Color nameColor = child ? DialogueChildColor : Ui.Gold;
-                GUIStyle nameStyle = Ui.Style(10f, true, TextAnchor.MiddleLeft);
-                float nameWidth = Ui.Measure(line.Speaker, nameStyle).x + Ui.U(16f);
-                var namePill = new Rect(Mathf.Round(panel.x + pad - Ui.U(6f)), Mathf.Round(panel.y - Ui.U(9f)), Mathf.Round(nameWidth), Mathf.Round(Ui.U(18f)));
-                Ui.Pill(namePill, Ui.Alpha(Ui.Ink, 0.95f * eased), Ui.Alpha(nameColor, 0.9f * eased));
-                Ui.Label(new Rect(namePill.x + Ui.U(8f), namePill.y, namePill.width - Ui.U(8f), namePill.height), line.Speaker, nameStyle, Ui.Alpha(nameColor, eased), 0f);
-
-                var inner = new Rect(panel.x + pad, panel.y + Ui.U(18f), panel.width - pad * 2f, panel.height - Ui.U(26f));
-                Ui.Label(inner, text, Ui.Style(12f, false, TextAnchor.UpperLeft, true), Ui.Alpha(Ui.TextColor, eased), 1f);
-            }
-
-            // 다 써지면 오른쪽 아래에 다음 표시가 깜빡인다.
-            if (complete)
-            {
-                float blink = 0.55f + 0.45f * Mathf.Sin(now * 6f);
-                Ui.Text(panel.xMax - Ui.U(12f), panel.yMax - Ui.U(8f), "▶", 8f, Ui.Alpha(Ui.Accent, blink * eased), true, TextAnchor.LowerRight);
-            }
+            if (_lineActive) DrawSceneLine(bar);
 
             // 아래 띠에 넘기기와 건너뛰기 안내.
             if (bar > Ui.U(10f))
@@ -313,13 +511,60 @@ namespace SteamGame.Prototype
                 float x = Screen.width - Ui.U(20f);
                 string skipLabel = "건너뛰기";
                 string nextLabel = "다음";
-                float total = KeycapWidth("Space", keyHeight) + Ui.U(5f) + Ui.Measure(nextLabel, style).x + Ui.U(14f)
-                    + KeycapWidth("Esc", keyHeight) + Ui.U(5f) + Ui.Measure(skipLabel, style).x;
+                float total = KeycapWidth("Esc", keyHeight) + Ui.U(5f) + Ui.Measure(skipLabel, style).x;
+                if (_lineActive) total += KeycapWidth("Space", keyHeight) + Ui.U(5f) + Ui.Measure(nextLabel, style).x + Ui.U(14f);
                 x -= total;
-                x += Ui.Keycap(x, y, "Space", keyHeight, alpha) + Ui.U(5f);
-                x += Ui.Text(x, y + keyHeight * 0.5f, nextLabel, 9f, Ui.Alpha(Ui.TextColor, alpha), false, TextAnchor.MiddleLeft) + Ui.U(14f);
+                if (_lineActive)
+                {
+                    x += Ui.Keycap(x, y, "Space", keyHeight, alpha) + Ui.U(5f);
+                    x += Ui.Text(x, y + keyHeight * 0.5f, nextLabel, 9f, Ui.Alpha(Ui.TextColor, alpha), false, TextAnchor.MiddleLeft) + Ui.U(14f);
+                }
                 x += Ui.Keycap(x, y, "Esc", keyHeight, alpha) + Ui.U(5f);
                 Ui.Text(x, y + keyHeight * 0.5f, skipLabel, 9f, Ui.Alpha(Ui.TextColor, alpha), false, TextAnchor.MiddleLeft);
+            }
+        }
+
+        private void DrawSceneLine(float bar)
+        {
+            float now = Time.unscaledTime;
+            float appear = Mathf.Clamp01((now - _lineAt) / 0.18f);
+            if (_lineAt < now - 100f) appear = 1f;
+            int shown = LineVisibleChars();
+            bool complete = shown >= _lineText.Length;
+            string text = _lineText.Substring(0, shown);
+            bool narration = string.IsNullOrEmpty(_lineSpeaker);
+
+            float width = Mathf.Round(Mathf.Min(Screen.width - Ui.U(40f), Ui.U(560f)));
+            float height = Mathf.Round(Ui.U(narration ? 64f : 84f));
+            var panel = new Rect(Mathf.Round((Screen.width - width) * 0.5f), Mathf.Round(Screen.height - bar - Ui.U(16f) - height), width, height);
+            Ui.Panel(panel, 1f);
+
+            float pad = Ui.U(16f);
+            if (narration)
+            {
+                // 장면 설명: 이름 없이 가운데에, 조금 흐린 글자로.
+                var inner = new Rect(panel.x + pad, panel.y + Ui.U(8f), panel.width - pad * 2f, panel.height - Ui.U(16f));
+                Ui.Label(inner, text, Ui.Style(11f, false, TextAnchor.MiddleCenter, true), Ui.Alpha(Ui.TextDim, appear), 1f);
+            }
+            else
+            {
+                bool child = _lineSpeaker == "아이";
+                Color nameColor = child ? DialogueChildColor : Ui.Gold;
+                GUIStyle nameStyle = Ui.Style(10f, true, TextAnchor.MiddleLeft);
+                float nameWidth = Ui.Measure(_lineSpeaker, nameStyle).x + Ui.U(16f);
+                var namePill = new Rect(Mathf.Round(panel.x + pad - Ui.U(6f)), Mathf.Round(panel.y - Ui.U(9f)), Mathf.Round(nameWidth), Mathf.Round(Ui.U(18f)));
+                Ui.Pill(namePill, Ui.Alpha(Ui.Ink, 0.95f), Ui.Alpha(nameColor, 0.9f));
+                Ui.Label(new Rect(namePill.x + Ui.U(8f), namePill.y, namePill.width - Ui.U(8f), namePill.height), _lineSpeaker, nameStyle, nameColor, 0f);
+
+                var inner = new Rect(panel.x + pad, panel.y + Ui.U(18f), panel.width - pad * 2f, panel.height - Ui.U(26f));
+                Ui.Label(inner, text, Ui.Style(12f, false, TextAnchor.UpperLeft, true), Ui.Alpha(Ui.TextColor, appear), 1f);
+            }
+
+            // 다 써지면 오른쪽 아래에 다음 표시가 깜빡인다.
+            if (complete)
+            {
+                float blink = 0.55f + 0.45f * Mathf.Sin(now * 6f);
+                Ui.Text(panel.xMax - Ui.U(12f), panel.yMax - Ui.U(8f), "▶", 8f, Ui.Alpha(Ui.Accent, blink), true, TextAnchor.LowerRight);
             }
         }
     }

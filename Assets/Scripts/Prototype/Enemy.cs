@@ -122,6 +122,8 @@ namespace SteamGame.Prototype
         private readonly float[] _lastHitTime = { -999f, -999f };
 
         public EnemyKind Kind { get; private set; }
+        /// <summary>보고 있는 쪽. 오른쪽이 1, 왼쪽이 -1. 쓰러진 보스를 같은 쪽을 보게 눕힐 때 쓴다.</summary>
+        public int Facing => _facing;
         public Collider2D Collider => _collider;
         public bool IsBoss => Kind == EnemyKind.MidBoss || Kind == EnemyKind.Boss || Kind == EnemyKind.TwinSun || Kind == EnemyKind.TwinMoon || Kind == EnemyKind.LightLord || Kind == EnemyKind.ClockKnight || Kind == EnemyKind.ClockMaster;
         /// <summary>스테이지 끝의 보스인지. 중간 보스가 아니다.</summary>

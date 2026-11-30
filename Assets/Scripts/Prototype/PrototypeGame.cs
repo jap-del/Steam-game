@@ -17,7 +17,8 @@ namespace SteamGame.Prototype
     /// 한 판은 세 스테이지다. 3-6의 시계탑의 주인을 쓰러뜨리고 문으로 나가면 클리어 화면이 나오고 첫 거점으로 돌아간다.
     /// Play를 누르면 메인 화면(PrototypeGameTitle.cs)이 먼저 뜨고, 새 게임이나 이어하기를 고른다.
     /// 판의 진행은 방에 들어갈 때마다 저장된다(RunSave.cs). 방은 판의 씨앗으로 만들어서 이어해도 같은 방이 나온다.
-    /// 보스를 쓰러뜨리거나 큰 사건이 있으면 짧은 대화 컷신이 나오고, 3-3을 넘으면 그림자 닻(체크포인트)이 생긴다(PrototypeGameStory.cs).
+    /// 보스를 쓰러뜨리거나 큰 사건이 있으면 인물이 움직이는 짧은 컷신이 나오고, 3-3을 넘으면 그림자 닻(체크포인트)이 생긴다
+    /// (PrototypeGameStory.cs, PrototypeGameScenes.cs).
     /// </summary>
     public sealed partial class PrototypeGame : MonoBehaviour
     {
@@ -202,7 +203,7 @@ namespace SteamGame.Prototype
         /// </summary>
         public bool IsPaused => _choices != null || _introActive || Time.frameCount == _introEndFrame || _runCleared
             || _menu != MenuScreen.None || Time.frameCount == _menuClosedFrame
-            || _dialogue != null || Time.frameCount == _dialogueEndFrame;
+            || SceneRunning || Time.frameCount == _sceneEndFrame;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -243,15 +244,22 @@ namespace SteamGame.Prototype
             // Esc 설정 화면이 열려 있으면 입력은 메뉴가 받는다.
             if (UpdateMenu()) return;
 
+            if (KeyBindings.Pressed(GameAction.Mute))
+            {
+                Sfx.Muted = !Sfx.Muted;
+            }
+
+            // 컷신 동안에는 컷신이 입력을 받는다. 다시 시작 키도 받지 않는다.
+            if (SceneRunning)
+            {
+                UpdateScene();
+                return;
+            }
+
             Keyboard keyboard = Keyboard.current;
             if (KeyBindings.Pressed(GameAction.Restart))
             {
                 _restartRequested = true;
-            }
-
-            if (KeyBindings.Pressed(GameAction.Mute))
-            {
-                Sfx.Muted = !Sfx.Muted;
             }
 
             if (_restartRequested)
@@ -276,11 +284,6 @@ namespace SteamGame.Prototype
             if (_introActive)
             {
                 UpdateBossIntro();
-                return;
-            }
-            if (_dialogue != null)
-            {
-                UpdateDialogue();
                 return;
             }
             if (_bosses.Count > 0 && _bossBarFill < 1f)
@@ -320,7 +323,7 @@ namespace SteamGame.Prototype
                 return;
             }
 
-            if (UpdatePendingDialogue()) return;
+            if (UpdatePendingScene()) return;
 
             for (int i = _popups.Count - 1; i >= 0; i--)
             {
@@ -576,6 +579,7 @@ namespace SteamGame.Prototype
 
             SetUpCamera(playerGo.transform);
             BuildHub(parent);
+            BuildHubFolk(parent);
             LinkTwinBosses();
             // 보스방은 등장 연출이 방 이름을 대신한다.
             ResetHudForRoom(_bosses.Count == 0);
@@ -592,7 +596,7 @@ namespace SteamGame.Prototype
 
             if (_bosses.Count > 0) BeginBossIntro();
             else MusicPlayer.Play(AreaTrack());
-            QueueRoomDialogue();
+            QueueRoomScene();
         }
 
         /// <summary>보스방이 아닌 방의 배경음악. 거점, 그리고 스테이지마다 다른 곡.</summary>
@@ -931,8 +935,8 @@ namespace SteamGame.Prototype
         {
             // 첫 거점에는 닿아서 나가는 문이 없다.
             if (!_layout.HasExit) return false;
-            // 보스가 쓰러진 뒤 대화를 기다리는 동안에는 나가지 않는다.
-            if (_pendingDialogue != null) return false;
+            // 보스가 쓰러진 뒤 컷신을 기다리는 동안에는 나가지 않는다.
+            if (_pendingScene != null) return false;
             // 거점, 상점, 퍼즐방은 언제든 나갈 수 있다. 나머지는 적을 모두 잡아야 열린다.
             if (_layout.Type == RoomType.Hub || _layout.Type == RoomType.Shop || _layout.Type == RoomType.Puzzle) return true;
             return _enemies.Count == 0;
@@ -1241,9 +1245,9 @@ namespace SteamGame.Prototype
             Stats.MaxHealth = new RunStats().MaxHealth + _difficulty.MaxHealthBonus;
             _room = 1;
             _runStartTime = Time.time;
+            // 새 게임의 첫 판이면 한낮의 마을에서 도입 장면이 먼저 나온다. 장면이 끝나면 1-1을 만든다.
+            if (!Story.Seen(Story.Intro) && StartScene(Story.Intro)) return;
             BuildRoom(Stats.MaxHealth);
-            // 새 게임의 첫 판이면 도입 장면이 나온다.
-            QueueDialogue(Story.Intro, DialogueDelayOnEnter);
         }
 
         /// <summary>테스트용으로 거점에서 바로 다른 방으로 간다. 보스 기믹을 여러 번 시험해 볼 때 쓴다.</summary>
@@ -1366,10 +1370,12 @@ namespace SteamGame.Prototype
             _runShards += shards;
             MetaProgress.Shards = _shards;
             ShowPopup((Vector2)enemy.transform.position + Vector2.up * 2.2f, "+" + shards + " " + MetaProgress.CurrencyName, ShardColor);
+            // 이 방의 장면을 아직 안 봤으면 보스는 쓰러진 모습으로 남아 컷신에서 마지막 말을 한다.
+            LayDownBoss(enemy);
             if (_bosses.Remove(enemy) && _bosses.Count == 0)
             {
                 _bossEnraged = false;
-                // 방의 보스를 모두 쓰러뜨렸다. 쓰러지는 연출 뒤에 대화가 나온다.
+                // 방의 보스를 모두 쓰러뜨렸다. 쓰러지는 연출 뒤에 컷신이 나온다.
                 OnBossesDefeated();
             }
 
