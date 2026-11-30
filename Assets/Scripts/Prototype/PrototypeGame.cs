@@ -17,6 +17,7 @@ namespace SteamGame.Prototype
     /// 한 판은 세 스테이지다. 3-6의 시계탑의 주인을 쓰러뜨리고 문으로 나가면 클리어 화면이 나오고 첫 거점으로 돌아간다.
     /// Play를 누르면 메인 화면(PrototypeGameTitle.cs)이 먼저 뜨고, 새 게임이나 이어하기를 고른다.
     /// 판의 진행은 방에 들어갈 때마다 저장된다(RunSave.cs). 방은 판의 씨앗으로 만들어서 이어해도 같은 방이 나온다.
+    /// 보스를 쓰러뜨리거나 큰 사건이 있으면 짧은 대화 컷신이 나오고, 3-3을 넘으면 그림자 닻(체크포인트)이 생긴다(PrototypeGameStory.cs).
     /// </summary>
     public sealed partial class PrototypeGame : MonoBehaviour
     {
@@ -200,7 +201,8 @@ namespace SteamGame.Prototype
         /// 연출을 건너뛰거나 메뉴를 닫은 키가 점프나 공격으로 이어지지 않도록, 끝난 프레임까지 멈춘 것으로 친다.
         /// </summary>
         public bool IsPaused => _choices != null || _introActive || Time.frameCount == _introEndFrame || _runCleared
-            || _menu != MenuScreen.None || Time.frameCount == _menuClosedFrame;
+            || _menu != MenuScreen.None || Time.frameCount == _menuClosedFrame
+            || _dialogue != null || Time.frameCount == _dialogueEndFrame;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -255,7 +257,12 @@ namespace SteamGame.Prototype
             if (_restartRequested)
             {
                 _restartRequested = false;
-                StartRun();
+                bool fromDeath = _restartFromDeath;
+                _restartFromDeath = false;
+                // 쓰러졌는데 그림자 닻이 있으면 판의 처음이 아니라 닻에서 다시 한다. 다시 시작 키는 언제나 처음부터.
+                RunSaveData checkpoint = fromDeath && !_runCleared ? RunSave.LoadCheckpoint() : null;
+                if (checkpoint != null) ReturnToAnchor(checkpoint);
+                else StartRun();
                 return;
             }
 
@@ -269,6 +276,11 @@ namespace SteamGame.Prototype
             if (_introActive)
             {
                 UpdateBossIntro();
+                return;
+            }
+            if (_dialogue != null)
+            {
+                UpdateDialogue();
                 return;
             }
             if (_bosses.Count > 0 && _bossBarFill < 1f)
@@ -307,6 +319,8 @@ namespace SteamGame.Prototype
                 }
                 return;
             }
+
+            if (UpdatePendingDialogue()) return;
 
             for (int i = _popups.Count - 1; i >= 0; i--)
             {
@@ -404,14 +418,21 @@ namespace SteamGame.Prototype
         /// </summary>
         private void SaveRun()
         {
-            if (_runCleared || _player == null || (_stage == 1 && _room == 0)) return;
+            RunSaveData data = BuildSaveData();
+            if (data != null) RunSave.Write(data);
+        }
+
+        /// <summary>지금 판의 저장 내용. 저장할 판이 없으면(첫 거점, 클리어 화면) null. 그림자 닻도 같은 내용을 쓴다.</summary>
+        private RunSaveData BuildSaveData()
+        {
+            if (_runCleared || _player == null || (_stage == 1 && _room == 0)) return null;
 
             int sold = 0;
             for (int i = 0; i < _shopItems.Count && i < 31; i++)
             {
                 if (_shopItems[i].Sold) sold |= 1 << i;
             }
-            RunSave.Write(new RunSaveData
+            return new RunSaveData
             {
                 Seed = _runSeed,
                 Stage = _stage,
@@ -428,7 +449,7 @@ namespace SteamGame.Prototype
                 PuzzleSolved = _puzzleSolved,
                 SoldMask = sold,
                 Stats = Stats,
-            });
+            };
         }
 
         /// <summary>이어하기로 다시 만든 방에 저장해 둔 것(팔린 물건, 쓴 제단, 푼 퍼즐)을 되돌려 놓는다.</summary>
@@ -492,7 +513,10 @@ namespace SteamGame.Prototype
 
         private void BuildRoom(int playerHealth)
         {
+            // 이어하기로 다시 만드는 방인지. 그림자 닻에 "닿았다"는 알림은 처음 들어올 때만 띄운다.
+            bool resumed = _resume != null;
             if (_root != null) Destroy(_root);
+            ResetStoryForRoom();
             _enemies.Clear();
             _popups.Clear();
             _shopItems.Clear();
@@ -564,9 +588,11 @@ namespace SteamGame.Prototype
             // 싸움 중의 무작위 값은 다시 섞는다.
             Random.InitState(NewSeed() ^ RoomSeed());
             SaveRun();
+            PlaceAnchor(parent, !resumed);
 
             if (_bosses.Count > 0) BeginBossIntro();
             else MusicPlayer.Play(AreaTrack());
+            QueueRoomDialogue();
         }
 
         /// <summary>보스방이 아닌 방의 배경음악. 거점, 그리고 스테이지마다 다른 곡.</summary>
@@ -905,6 +931,8 @@ namespace SteamGame.Prototype
         {
             // 첫 거점에는 닿아서 나가는 문이 없다.
             if (!_layout.HasExit) return false;
+            // 보스가 쓰러진 뒤 대화를 기다리는 동안에는 나가지 않는다.
+            if (_pendingDialogue != null) return false;
             // 거점, 상점, 퍼즐방은 언제든 나갈 수 있다. 나머지는 적을 모두 잡아야 열린다.
             if (_layout.Type == RoomType.Hub || _layout.Type == RoomType.Shop || _layout.Type == RoomType.Puzzle) return true;
             return _enemies.Count == 0;
@@ -1190,6 +1218,7 @@ namespace SteamGame.Prototype
                 {
                     _resetArmedUntil = 0f;
                     MetaProgress.ResetAll();
+                    Story.ResetAll();
                     _lastRunSummary = "저장을 지웠다";
                     _restartRequested = true;
                 }
@@ -1213,6 +1242,8 @@ namespace SteamGame.Prototype
             _room = 1;
             _runStartTime = Time.time;
             BuildRoom(Stats.MaxHealth);
+            // 새 게임의 첫 판이면 도입 장면이 나온다.
+            QueueDialogue(Story.Intro, DialogueDelayOnEnter);
         }
 
         /// <summary>테스트용으로 거점에서 바로 다른 방으로 간다. 보스 기믹을 여러 번 시험해 볼 때 쓴다.</summary>
@@ -1338,6 +1369,8 @@ namespace SteamGame.Prototype
             if (_bosses.Remove(enemy) && _bosses.Count == 0)
             {
                 _bossEnraged = false;
+                // 방의 보스를 모두 쓰러뜨렸다. 쓰러지는 연출 뒤에 대화가 나온다.
+                OnBossesDefeated();
             }
 
             if (enemy.IsBoss) Feel.BossDied(enemy.transform.position, enemy.BaseColor);

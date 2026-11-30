@@ -676,7 +676,7 @@ namespace SteamGame.Prototype
             _game.Feel.PlayerHurt();
             if (_health <= 0)
             {
-                _game.RequestRestart();
+                _game.OnPlayerDied();
                 return;
             }
 
@@ -710,7 +710,7 @@ namespace SteamGame.Prototype
 
             if (_health <= 0)
             {
-                _game.RequestRestart();
+                _game.OnPlayerDied();
             }
             return true;
         }
