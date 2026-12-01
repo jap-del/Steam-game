@@ -24,6 +24,8 @@ namespace SteamGame.Prototype
         /// <summary>맞댄 손바닥의 높이(발에서).</summary>
         private const float PalmHeight = 0.95f;
 
+        /// <summary>보스가 쓰러진 장면에서 화면 끝과 가장 바깥 인물 사이에 남길 여백(쓰러진 몸의 절반 너비 포함).</summary>
+        private const float FallenFrameMargin = 2f;
         /// <summary>도입 장면의 마을 무대가 놓이는 곳. 방과 겹치지 않게 아주 아래쪽이다.</summary>
         private static readonly Vector2 VillageOrigin = new Vector2(0f, -400f);
         /// <summary>꺼지지 않는 한낮의 하늘.</summary>
@@ -482,7 +484,23 @@ namespace SteamGame.Prototype
             SetUpChildInRoom();
             Vector2 boss = FallenCenter();
             _child.FaceTowards(boss.x);
-            Focus(Vector2.Lerp(_child.Feet, boss, 0.5f), 0.72f);
+            // 아이와 쓰러진 보스가 모두 화면에 들어오게 한다. 쌍둥이 수문장처럼 둘이 떨어져 쓰러져도 둘 다 보인다.
+            float left = _child.Feet.x;
+            float right = _child.Feet.x;
+            for (int i = 0; i < _fallen.Count; i++)
+            {
+                if (_fallen[i] == null) continue;
+                left = Mathf.Min(left, _fallen[i].Feet.x);
+                right = Mathf.Max(right, _fallen[i].Feet.x);
+            }
+            if (_fallen.Count == 0)
+            {
+                left = Mathf.Min(left, boss.x);
+                right = Mathf.Max(right, boss.x);
+            }
+            Vector2 center = new Vector2((left + right) * 0.5f, Mathf.Lerp(_child.Feet.y, boss.y, 0.5f));
+            float zoom = _follow != null ? _follow.ZoomToFit(left, right, center.x, FallenFrameMargin, 0.72f) : 0.72f;
+            Focus(center, zoom);
             yield return Wait(0.7f);
         }
 

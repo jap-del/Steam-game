@@ -59,6 +59,10 @@ namespace SteamGame.Prototype
         private const float IntroPanSmoothing = 2.6f;
         /// <summary>보스에게 다가갈 때의 화면 크기 비율. 작을수록 가까이 간다.</summary>
         private const float IntroZoom = 0.72f;
+        /// <summary>이름이 뜰 때 화면이 확 다가가는 정도(IntroZoom에 곱한다).</summary>
+        private const float IntroPunch = 0.86f;
+        /// <summary>보스가 둘 이상일 때, 가장 바깥 보스와 화면 끝 사이에 남길 여백.</summary>
+        private const float IntroGroupMargin = 1.2f;
         private static readonly float[] IntroHeartbeats = { 0.15f, 0.7f, 1.15f, 1.45f };
         private const float BossBarFillTime = 0.7f;
 
@@ -153,6 +157,10 @@ namespace SteamGame.Prototype
         private int _introBeat;
         private bool _introPunched;
         private bool _introStingPlaying;
+        /// <summary>이번 등장 연출의 확대 정도. 보스가 여럿이면 모두 화면에 들어오도록 덜 다가간다.</summary>
+        private float _introZoom = IntroZoom;
+        /// <summary>보스가 여럿일 때 카메라가 비추는 자리(보스들의 가운데).</summary>
+        private Transform _introFocus;
         private bool _bossEnraged;
         private float _bossBarFill;
         private List<Upgrade> _choices;
@@ -636,11 +644,12 @@ namespace SteamGame.Prototype
             else if (boss.Kind == EnemyKind.ClockMaster) _introColor = new Color(1f, 0.7f, 0.35f, 1f);
             Time.timeScale = 0f;
 
+            _introZoom = IntroZoom;
             if (_follow != null)
             {
                 _follow.Smoothing = IntroPanSmoothing;
-                _follow.Target = boss.transform;
-                _follow.ZoomTo(IntroZoom, 1.4f);
+                _follow.Target = IntroCameraTarget(boss);
+                _follow.ZoomTo(_introZoom, 1.4f);
             }
             Feel.SetVignette(BossVignetteColor, 0.75f);
             // 배경음악을 끄고 등장 효과음을 튼다. 파일이 없으면 예전 효과음을 쓴다.
@@ -690,12 +699,12 @@ namespace SteamGame.Prototype
                     ShowBlast(_bosses[i].transform.position, 7f, Ui.Alpha(_introColor, 0.25f), true);
                 }
                 // 화면이 확 다가갔다가 조금 물러난다.
-                if (_follow != null) _follow.ZoomTo(IntroZoom * 0.86f, 18f);
+                if (_follow != null) _follow.ZoomTo(_introZoom * IntroPunch, 18f);
             }
             if (_introTitleShown && !_introPunched && age >= IntroTitleAt + 0.12f)
             {
                 _introPunched = true;
-                if (_follow != null) _follow.ZoomTo(IntroZoom, 3f);
+                if (_follow != null) _follow.ZoomTo(_introZoom, 3f);
             }
 
             if (!_introReturned && age >= IntroReturnAt)
@@ -712,6 +721,43 @@ namespace SteamGame.Prototype
             {
                 EndBossIntro();
             }
+        }
+
+        /// <summary>
+        /// 등장 연출에서 카메라가 비출 곳. 보스가 하나면 그 보스, 여럿이면(쌍둥이 수문장) 모두의 가운데에 표시를 두고
+        /// 그곳을 비춘다. 이때 모든 보스가 화면에 들어오도록, 이름이 뜰 때 확 다가가는 순간까지 따져 확대를 줄인다.
+        /// </summary>
+        private Transform IntroCameraTarget(Enemy first)
+        {
+            float left = float.MaxValue;
+            float right = float.MinValue;
+            Vector2 sum = Vector2.zero;
+            int count = 0;
+            for (int i = 0; i < _bosses.Count; i++)
+            {
+                Enemy boss = _bosses[i];
+                if (boss == null) continue;
+                Vector2 position = boss.transform.position;
+                float half = Enemy.SizeOf(boss.Kind).x * 0.5f;
+                left = Mathf.Min(left, position.x - half);
+                right = Mathf.Max(right, position.x + half);
+                sum += position;
+                count++;
+            }
+            if (count < 2) return first.transform;
+
+            Vector2 center = sum / count;
+            _introFocus = new GameObject("IntroFocus").transform;
+            _introFocus.SetParent(_root != null ? _root.transform : null, false);
+            _introFocus.position = new Vector3(center.x, center.y, 0f);
+
+            if (_follow != null)
+            {
+                // 이름이 뜰 때 확 다가가는 순간에도 둘 다 보이도록, 그만큼 덜 다가간다.
+                float fit = _follow.ZoomToFit(left, right, center.x, IntroGroupMargin, 0f);
+                _introZoom = Mathf.Clamp(fit / IntroPunch, IntroZoom, 1f);
+            }
+            return _introFocus;
         }
 
         private static bool IntroSkipPressed()
@@ -743,6 +789,11 @@ namespace SteamGame.Prototype
                 _follow.ZoomTo(1f, 6f);
             }
             SetBossIntroPose(null, Color.clear);
+            if (_introFocus != null)
+            {
+                Destroy(_introFocus.gameObject);
+                _introFocus = null;
+            }
             Feel.SetVignette(BossVignetteColor, 0.55f);
             // 건너뛰었을 때 이름이 뜨는 "쿵"이 빠지지 않게 하고, 남은 등장 효과음은 빠르게 줄인다.
             if (!_introTitleShown) Sfx.Play(Sound.BossSlam);

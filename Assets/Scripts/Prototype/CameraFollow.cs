@@ -43,6 +43,28 @@ namespace SteamGame.Prototype
             _zoomTarget = 1f;
         }
 
+        /// <summary>확대하지 않았을 때 화면 너비의 절반(월드 단위).</summary>
+        public float BaseHalfWidth()
+        {
+            if (_camera == null) _camera = GetComponent<Camera>();
+            if (_camera == null) return 0f;
+            float size = _baseSize > 0f ? _baseSize : _camera.orthographicSize;
+            return size * _camera.aspect;
+        }
+
+        /// <summary>
+        /// 카메라가 centerX를 비출 때 left부터 right까지가 양옆에 margin을 두고 모두 화면에 들어오는 확대 정도.
+        /// 카메라가 방 끝에서 멈추는 것도 따진다. minZoom보다 더 다가가지 않고, 원래 크기(1)보다 멀어지지 않는다.
+        /// </summary>
+        public float ZoomToFit(float left, float right, float centerX, float margin, float minZoom)
+        {
+            float half = BaseHalfWidth();
+            if (half <= 0.01f) return Mathf.Clamp(minZoom, 0.3f, 1f);
+            float x = Mathf.Clamp(centerX + Offset.x, MinX, MaxX);
+            float need = Mathf.Max(right - x, x - left) + margin;
+            return Mathf.Clamp(need / half, minZoom, 1f);
+        }
+
         public void SnapToTarget()
         {
             if (Target == null) return;
