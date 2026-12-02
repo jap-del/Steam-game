@@ -39,21 +39,46 @@ namespace SteamGame.Prototype
 
     /// <summary>
     /// 한 판의 진행을 PlayerPrefs에 JSON으로 저장한다. 판이 끝나면(죽거나, 클리어하거나, 새 게임을 시작하면) 지운다.
+    /// 그림자 닻이 있으면 쓰러져도 판이 끝나지 않고 닻으로 돌아간다(PrototypeGameStory.cs).
     /// 그림자 조각과 클리어 기록 같은 죽어도 남는 진행은 MetaProgress가 따로 저장한다.
     /// </summary>
     public static class RunSave
     {
         private const string Key = "run.save.v1";
+        private const string CheckpointKey = "run.checkpoint.v1";
 
         public static bool Exists => Load() != null;
 
         /// <summary>저장된 판. 없거나 읽을 수 없으면 null.</summary>
         public static RunSaveData Load()
         {
-            if (!PlayerPrefs.HasKey(Key)) return null;
+            return Read(Key);
+        }
+
+        /// <summary>
+        /// 그림자 닻(체크포인트). 3-3을 넘은 뒤 닻이 있는 방에 들어오면 그때의 판을 여기에 따로 적어 둔다.
+        /// 쓰러지면 판의 처음이 아니라 이 내용으로 돌아간다. 없거나 읽을 수 없으면 null.
+        /// </summary>
+        public static RunSaveData LoadCheckpoint()
+        {
+            return Read(CheckpointKey);
+        }
+
+        public static void WriteCheckpoint(RunSaveData data)
+        {
+            if (data == null) return;
+            data.Version = RunSaveData.CurrentVersion;
+            data.SavedAt = System.DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+            PlayerPrefs.SetString(CheckpointKey, JsonUtility.ToJson(data));
+            PlayerPrefs.Save();
+        }
+
+        private static RunSaveData Read(string key)
+        {
+            if (!PlayerPrefs.HasKey(key)) return null;
             try
             {
-                var data = JsonUtility.FromJson<RunSaveData>(PlayerPrefs.GetString(Key));
+                var data = JsonUtility.FromJson<RunSaveData>(PlayerPrefs.GetString(key));
                 if (data == null || data.Version != RunSaveData.CurrentVersion || data.Stats == null) return null;
                 if (data.Stage < 1 || data.Room < 0 || data.Room > PrototypeGame.RoomsPerStage) return null;
                 return data;
@@ -73,10 +98,12 @@ namespace SteamGame.Prototype
             PlayerPrefs.Save();
         }
 
+        /// <summary>판이 끝났다. 이어하기 저장과 그림자 닻을 함께 지운다.</summary>
         public static void Delete()
         {
-            if (!PlayerPrefs.HasKey(Key)) return;
+            if (!PlayerPrefs.HasKey(Key) && !PlayerPrefs.HasKey(CheckpointKey)) return;
             PlayerPrefs.DeleteKey(Key);
+            PlayerPrefs.DeleteKey(CheckpointKey);
             PlayerPrefs.Save();
         }
     }

@@ -36,6 +36,12 @@ namespace SteamGame.Prototype
         Freeze,
         Spike,
         Clear,
+        /// <summary>성채와 시계탑의 큰 종. 컷신에서 울린다.</summary>
+        Bell,
+        /// <summary>아이와 그림자가 손바닥을 맞댈 때.</summary>
+        Palm,
+        /// <summary>그림자가 땅에서 일어설 때.</summary>
+        Rise,
     }
 
     /// <summary>
@@ -231,6 +237,15 @@ namespace SteamGame.Prototype
                 case Sound.Clear:
                     // 한 판 클리어. 올라가는 화음 뒤에 길게 울린다.
                     return Build(name, 1.8f, new[] { new Tone(523f, 523f, 0.22f, 3f), new Tone(659f, 659f, 0.22f, 3f, 0.14f), new Tone(784f, 784f, 0.22f, 3f, 0.28f), new Tone(1047f, 1047f, 0.26f, 1.4f, 0.42f), new Tone(784f, 784f, 0.16f, 1.4f, 0.42f) }, 0f, 0f, 1f, false);
+                case Sound.Bell:
+                    // 큰 종. 치는 소리 뒤로 맞지 않는 배음들이 길게 운다.
+                    return Build(name, 2.8f, new[] { new Tone(196f, 196f, 0.38f, 1.1f), new Tone(392f, 392f, 0.2f, 1.5f), new Tone(467f, 467f, 0.16f, 1.9f), new Tone(588f, 588f, 0.12f, 2.3f), new Tone(988f, 988f, 0.07f, 3f) }, 0.25f, 28f, 0.6f, false);
+                case Sound.Palm:
+                    // 손바닥이 닿는 맑고 작은 울림.
+                    return Build(name, 1.0f, new[] { new Tone(784f, 784f, 0.2f, 3.5f), new Tone(1175f, 1175f, 0.16f, 4f, 0.07f), new Tone(1568f, 1568f, 0.1f, 4.5f, 0.14f) }, 0f, 0f, 1f, false);
+                case Sound.Rise:
+                    // 땅에서 무언가 스르르 일어서는 낮은 바람 소리.
+                    return Build(name, 0.75f, new[] { new Tone(90f, 240f, 0.22f, 2.5f) }, 0.35f, 0f, 0.15f, true);
                 default:
                     return null;
             }

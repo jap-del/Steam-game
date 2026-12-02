@@ -70,10 +70,11 @@ namespace SteamGame.Prototype
             return true;
         }
 
-        /// <summary>강화 고르기, 보스 등장 연출, 클리어 화면에서는 Esc가 원래 하던 일을 한다.</summary>
+        /// <summary>강화 고르기, 보스 등장 연출, 대화 컷신, 클리어 화면에서는 Esc가 원래 하던 일을 한다.</summary>
         private bool CanOpenMenu()
         {
-            return _choices == null && !_introActive && !_runCleared && Time.frameCount != _introEndFrame && !_restartRequested;
+            return _choices == null && !_introActive && !_runCleared && Time.frameCount != _introEndFrame && !_restartRequested
+                && !SceneRunning && Time.frameCount != _sceneEndFrame;
         }
 
         private static bool MenuTogglePressed()

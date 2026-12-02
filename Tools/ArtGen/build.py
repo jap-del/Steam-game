@@ -13,6 +13,8 @@ import player
 import enemies
 import bosses
 import statics
+import folk
+import village
 from px import recolor
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets'))
@@ -26,8 +28,14 @@ CHAR_CLIPS = {
     'idle': (6, True), 'run': (12, True), 'walk': (8, True), 'jump': (8, False), 'fall': (8, True),
     'dash': (16, True), 'attack': (14, False), 'hurt': (8, False), 'windup': (6, False),
     'recover': (6, False), 'down': (6, False),
+    # story scenes
+    'wave': (8, True), 'palm': (10, False), 'joy': (4, True), 'look': (2, True), 'lookup': (2, True),
+    'point': (3, True), 'nod': (5, False), 'bow': (5, False), 'talk': (6, True),
 }
-PLAYER_ORDER = ['idle', 'run', 'jump', 'fall', 'dash', 'attack', 'hurt']
+# New clips go at the end: the shadow clone replays the player's frame numbers, so old numbers must not move.
+PLAYER_ORDER = ['idle', 'run', 'jump', 'fall', 'dash', 'attack', 'hurt',
+                'walk', 'wave', 'palm', 'joy', 'look', 'lookup', 'point', 'nod', 'bow']
+FOLK_ORDER = ['idle', 'walk', 'talk', 'point', 'bow']
 ENEMY_ORDER = ['idle', 'walk', 'windup', 'attack', 'recover', 'down']
 
 
@@ -358,6 +366,13 @@ def main():
         else:
             piv = feet_pivot(fr['idle'], cx)
         export_character(name, fr, ENEMY_ORDER, piv)
+
+    for name, (fn, (cx, gy)) in folk.ALL.items():
+        fr = fn()
+        export_character(name, fr, FOLK_ORDER, feet_pivot(fr['idle'], cx))
+
+    for name, fn in village.ALL.items():
+        export_static(name, fn())
 
     targets = {'Stone': 200, 'Cap': 212, 'Glass': 190}
     for name, fn in statics.ALL.items():

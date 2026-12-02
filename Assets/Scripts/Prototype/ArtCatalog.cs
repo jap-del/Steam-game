@@ -11,11 +11,11 @@ namespace SteamGame.Prototype
             switch (name)
             {
                 case "Player":
-                    return new ArtSheetInfo("Player", 64, 56, 1, 31, 21, true, 30.5f, 1f,
-                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("run", 4, 6, 12f, true), new ArtClip("jump", 10, 2, 8f, false), new ArtClip("fall", 12, 2, 8f, true), new ArtClip("dash", 14, 2, 16f, true), new ArtClip("attack", 17, 3, 14f, false), new ArtClip("hurt", 20, 1, 8f, false) });
+                    return new ArtSheetInfo("Player", 64, 56, 1, 31, 47, true, 30.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("run", 4, 6, 12f, true), new ArtClip("jump", 10, 2, 8f, false), new ArtClip("fall", 12, 2, 8f, true), new ArtClip("dash", 14, 2, 16f, true), new ArtClip("attack", 17, 3, 14f, false), new ArtClip("hurt", 20, 1, 8f, false), new ArtClip("walk", 21, 6, 8f, true), new ArtClip("wave", 27, 4, 8f, true), new ArtClip("palm", 31, 3, 10f, false), new ArtClip("joy", 34, 1, 4f, true), new ArtClip("look", 35, 2, 2f, true), new ArtClip("lookup", 37, 2, 2f, true), new ArtClip("point", 39, 2, 3f, true), new ArtClip("nod", 41, 4, 5f, false), new ArtClip("bow", 45, 2, 5f, false) });
                 case "PlayerShadow":
-                    return new ArtSheetInfo("PlayerShadow", 64, 56, 1, 31, 21, true, 30.5f, 1f,
-                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("run", 4, 6, 12f, true), new ArtClip("jump", 10, 2, 8f, false), new ArtClip("fall", 12, 2, 8f, true), new ArtClip("dash", 14, 2, 16f, true), new ArtClip("attack", 17, 3, 14f, false), new ArtClip("hurt", 20, 1, 8f, false) });
+                    return new ArtSheetInfo("PlayerShadow", 64, 56, 1, 31, 47, true, 30.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("run", 4, 6, 12f, true), new ArtClip("jump", 10, 2, 8f, false), new ArtClip("fall", 12, 2, 8f, true), new ArtClip("dash", 14, 2, 16f, true), new ArtClip("attack", 17, 3, 14f, false), new ArtClip("hurt", 20, 1, 8f, false), new ArtClip("walk", 21, 6, 8f, true), new ArtClip("wave", 27, 4, 8f, true), new ArtClip("palm", 31, 3, 10f, false), new ArtClip("joy", 34, 1, 4f, true), new ArtClip("look", 35, 2, 2f, true), new ArtClip("lookup", 37, 2, 2f, true), new ArtClip("point", 39, 2, 3f, true), new ArtClip("nod", 41, 4, 5f, false), new ArtClip("bow", 45, 2, 5f, false) });
                 case "Brute":
                     return new ArtSheetInfo("Brute", 60, 48, 1, 28, 14, true, 28.5f, 1f,
                         new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
@@ -55,6 +55,30 @@ namespace SteamGame.Prototype
                 case "ClockMaster":
                     return new ArtSheetInfo("ClockMaster", 132, 124, 1, 15, 14, true, 62.5f, 3f,
                         new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Elder":
+                    return new ArtSheetInfo("Elder", 56, 66, 1, 32, 16, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("talk", 8, 4, 6f, true), new ArtClip("point", 12, 2, 3f, true), new ArtClip("bow", 14, 2, 5f, false) });
+                case "Villager":
+                    return new ArtSheetInfo("Villager", 56, 66, 1, 32, 16, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("talk", 8, 4, 6f, true), new ArtClip("point", 12, 2, 3f, true), new ArtClip("bow", 14, 2, 5f, false) });
+                case "House":
+                    return new ArtSheetInfo("House", 100, 62, 0, 1, 1, false, 50f, 31f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "HouseTall":
+                    return new ArtSheetInfo("HouseTall", 88, 98, 0, 1, 1, false, 44f, 49f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Castle":
+                    return new ArtSheetInfo("Castle", 220, 160, 0, 1, 1, false, 110f, 80f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Sun":
+                    return new ArtSheetInfo("Sun", 80, 80, 0, 1, 1, false, 40f, 40f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Blot":
+                    return new ArtSheetInfo("Blot", 48, 12, 0, 1, 1, false, 24f, 6f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "WindKey":
+                    return new ArtSheetInfo("WindKey", 24, 36, 0, 1, 1, false, 12f, 18f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
                 case "Door":
                     return new ArtSheetInfo("Door", 52, 84, 0, 1, 1, false, 26f, 42f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });

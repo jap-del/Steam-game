@@ -43,6 +43,8 @@ namespace SteamGame.Prototype
         private const float HurtPoseTime = 0.3f;
 
         private readonly List<ShadowSlot> _shadows = new List<ShadowSlot>();
+        /// <summary>컷신 동안 숨긴 그림들.</summary>
+        private readonly List<SpriteRenderer> _hiddenRenderers = new List<SpriteRenderer>();
         private readonly ContactPoint2D[] _contacts = new ContactPoint2D[8];
         private readonly List<SpriteRenderer> _trailDots = new List<SpriteRenderer>();
         /// <summary>지금 뚫고 내려가는 중인 발판들. 몸이 발판에서 완전히 벗어나면 다시 밟을 수 있게 된다.</summary>
@@ -91,6 +93,8 @@ namespace SteamGame.Prototype
         public bool AreShadowsAnchored => _shadowsAnchored;
         /// <summary>보고 있는 쪽. 오른쪽이 1, 왼쪽이 -1.</summary>
         public int Facing => _facing;
+        /// <summary>지금 땅에 서 있는지. 컷신이 플레이어가 내려서기를 기다릴 때 쓴다.</summary>
+        public bool IsGroundedNow => _body != null && IsGrounded(out _);
         public float AnchorRemaining => Mathf.Max(0f, _anchorTimer);
         public float AnchorCooldownRemaining => Mathf.Max(0f, _anchorCooldownTimer);
 
@@ -166,6 +170,42 @@ namespace SteamGame.Prototype
                 slot.Recorder = new ShadowRecorder(baseTicks * (i + 1));
                 slot.Clone = clone;
                 _shadows.Add(slot);
+            }
+        }
+
+        /// <summary>
+        /// 컷신 동안 플레이어, 분신, 분신이 갈 길의 점을 숨긴다. 그 자리에는 컷신의 아이와 그림자가 선다.
+        /// 다시 보이게 하면 숨기기 전에 보이던 것만 되살린다.
+        /// </summary>
+        public void SetHidden(bool hidden)
+        {
+            if (!hidden)
+            {
+                for (int i = 0; i < _hiddenRenderers.Count; i++)
+                {
+                    if (_hiddenRenderers[i] != null) _hiddenRenderers[i].enabled = true;
+                }
+                _hiddenRenderers.Clear();
+                return;
+            }
+            if (_hiddenRenderers.Count > 0) return;
+
+            Hide(GetComponentsInChildren<SpriteRenderer>());
+            for (int i = 0; i < _shadows.Count; i++)
+            {
+                if (_shadows[i].Clone != null) Hide(_shadows[i].Clone.GetComponentsInChildren<SpriteRenderer>());
+            }
+            Hide(_trailDots);
+        }
+
+        private void Hide(IList<SpriteRenderer> renderers)
+        {
+            for (int i = 0; i < renderers.Count; i++)
+            {
+                SpriteRenderer renderer = renderers[i];
+                if (renderer == null || !renderer.enabled) continue;
+                renderer.enabled = false;
+                _hiddenRenderers.Add(renderer);
             }
         }
 
@@ -676,7 +716,7 @@ namespace SteamGame.Prototype
             _game.Feel.PlayerHurt();
             if (_health <= 0)
             {
-                _game.RequestRestart();
+                _game.OnPlayerDied();
                 return;
             }
 
@@ -710,7 +750,7 @@ namespace SteamGame.Prototype
 
             if (_health <= 0)
             {
-                _game.RequestRestart();
+                _game.OnPlayerDied();
             }
             return true;
         }
