@@ -55,6 +55,24 @@ namespace SteamGame.Prototype
                 case "ClockMaster":
                     return new ArtSheetInfo("ClockMaster", 132, 124, 1, 15, 14, true, 62.5f, 3f,
                         new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "DuskHunter":
+                    return new ArtSheetInfo("DuskHunter", 100, 84, 1, 20, 14, true, 46.5f, 3f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "SunGiant":
+                    return new ArtSheetInfo("SunGiant", 150, 136, 1, 13, 14, true, 70.5f, 2f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "HungryShadow":
+                    return new ArtSheetInfo("HungryShadow", 116, 76, 1, 17, 14, true, 54.5f, 3f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "EndlessNight":
+                    return new ArtSheetInfo("EndlessNight", 112, 118, 1, 17, 14, true, 52.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "FirstChild":
+                    return new ArtSheetInfo("FirstChild", 64, 56, 1, 31, 17, true, 30.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 6, 8f, true), new ArtClip("windup", 10, 2, 6f, false), new ArtClip("attack", 12, 4, 14f, false), new ArtClip("recover", 16, 1, 6f, false) });
+                case "LightSelf":
+                    return new ArtSheetInfo("LightSelf", 64, 56, 1, 31, 17, true, 30.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 6, 8f, true), new ArtClip("windup", 10, 2, 6f, false), new ArtClip("attack", 12, 4, 14f, false), new ArtClip("recover", 16, 1, 6f, false) });
                 case "Elder":
                     return new ArtSheetInfo("Elder", 56, 66, 1, 32, 16, true, 26.5f, 1f,
                         new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("talk", 8, 4, 6f, true), new ArtClip("point", 12, 2, 3f, true), new ArtClip("bow", 14, 2, 5f, false) });

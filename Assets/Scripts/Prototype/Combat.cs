@@ -32,6 +32,27 @@ namespace SteamGame.Prototype
             return Apply(hits, damage, source, center);
         }
 
+        /// <summary>지금 처리 중인 공격이 분신 고정의 그림자 파동인지. 보스가 파동에만 다르게 반응할 때 본다.</summary>
+        public static bool IsPulse { get; private set; }
+
+        /// <summary>
+        /// 분신 고정의 그림자 파동. 원 안의 적을 분신의 공격으로 친다. 봉인석은 치지 않는다
+        /// (봉인석의 순서 기믹을 파동 한 번으로 건너뛰지 못하게).
+        /// </summary>
+        public static int Pulse(Vector2 center, float radius, float damage)
+        {
+            Collider2D[] hits = Physics2D.OverlapCircleAll(center, radius);
+            IsPulse = true;
+            try
+            {
+                return Apply(hits, damage, HitSource.Shadow, center, false);
+            }
+            finally
+            {
+                IsPulse = false;
+            }
+        }
+
         /// <summary>바닥이나 벽 같은 지형인지 확인한다. 적과 플레이어는 지형으로 치지 않는다.</summary>
         private static bool IsSolid(Collider2D collider)
         {
@@ -92,7 +113,7 @@ namespace SteamGame.Prototype
             return facing;
         }
 
-        private static int Apply(Collider2D[] hits, float damage, HitSource source, Vector2 origin)
+        private static int Apply(Collider2D[] hits, float damage, HitSource source, Vector2 origin, bool hitStones = true)
         {
             HitThisAttack.Clear();
             StonesThisAttack.Clear();
@@ -103,7 +124,7 @@ namespace SteamGame.Prototype
                 {
                     // 봉인석은 피해를 받지 않고 맞으면 빛난다.
                     SealStone stone = hits[i].GetComponentInParent<SealStone>();
-                    if (stone != null && StonesThisAttack.Add(stone)) stone.Hit(source);
+                    if (hitStones && stone != null && StonesThisAttack.Add(stone)) stone.Hit(source);
                     continue;
                 }
                 if (!HitThisAttack.Add(enemy))

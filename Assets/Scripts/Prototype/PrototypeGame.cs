@@ -13,8 +13,10 @@ namespace SteamGame.Prototype
     /// 첫 거점에서는 난이도 문으로 들어가 판을 시작하고, 그 뒤의 거점에서는 그림자 조각으로 강화를 하나 산다.
     /// 적을 잡아 모은 그림자 조각은 죽어도 남고 상점에서도 쓴다.
     /// 중간 보스방과 보스방에 들어가면 짧은 등장 연출이 나온 뒤에 싸움이 시작된다.
-    /// 보스는 풀어야 할 기믹이 있다(EnemyCitadel.cs, EnemySanctum.cs, EnemyClock.cs). 기믹의 풀이나 힌트는 화면에 띄우지 않는다.
-    /// 한 판은 세 스테이지다. 3-6의 시계탑의 주인을 쓰러뜨리고 문으로 나가면 클리어 화면이 나오고 첫 거점으로 돌아간다.
+    /// 보스는 풀어야 할 기믹이 있다(EnemyCitadel.cs, EnemySanctum.cs, EnemyClock.cs, EnemyDusk.cs, EnemyNight.cs, EnemyCradle.cs).
+    /// 기믹의 풀이나 힌트는 화면에 띄우지 않는다.
+    /// 한 판은 여섯 스테이지다(무너진 성채, 빛의 성소, 멈춘 시계탑, 황혼의 협곡, 첫 밤의 숲, 해의 요람).
+    /// 6-6의 빛의 나를 쓰러뜨리고 문으로 나가면 클리어 화면이 나오고 첫 거점으로 돌아간다.
     /// Play를 누르면 메인 화면(PrototypeGameTitle.cs)이 먼저 뜨고, 새 게임이나 이어하기를 고른다.
     /// 판의 진행은 방에 들어갈 때마다 저장된다(RunSave.cs). 방은 판의 씨앗으로 만들어서 이어해도 같은 방이 나온다.
     /// 보스를 쓰러뜨리거나 큰 사건이 있으면 인물이 움직이는 짧은 컷신이 나오고, 3-3을 넘으면 그림자 닻(체크포인트)이 생긴다
@@ -27,7 +29,7 @@ namespace SteamGame.Prototype
 
         public const int RoomsPerStage = 6;
         /// <summary>마지막 스테이지. 이 스테이지의 보스방을 나가면 한 판이 끝난다.</summary>
-        public const int FinalStage = 3;
+        public const int FinalStage = 6;
 
         private const float PopupLifetime = 0.8f;
         private const int HealOnStageClear = 2;
@@ -615,7 +617,10 @@ namespace SteamGame.Prototype
             {
                 case 1: return MusicTrack.Citadel;
                 case 2: return MusicTrack.Sanctum;
-                default: return MusicTrack.Clocktower;
+                case 3: return MusicTrack.Clocktower;
+                case 4: return MusicTrack.Canyon;
+                case 5: return MusicTrack.Forest;
+                default: return MusicTrack.Cradle;
             }
         }
 
@@ -642,6 +647,12 @@ namespace SteamGame.Prototype
             if (boss.Kind == EnemyKind.LightLord) _introColor = new Color(1f, 0.9f, 0.55f, 1f);
             else if (boss.Kind == EnemyKind.ClockKnight) _introColor = new Color(0.6f, 0.85f, 1f, 1f);
             else if (boss.Kind == EnemyKind.ClockMaster) _introColor = new Color(1f, 0.7f, 0.35f, 1f);
+            else if (boss.Kind == EnemyKind.DuskHunter) _introColor = new Color(1f, 0.55f, 0.35f, 1f);
+            else if (boss.Kind == EnemyKind.SunGiant) _introColor = new Color(1f, 0.45f, 0.2f, 1f);
+            else if (boss.Kind == EnemyKind.HungryShadow) _introColor = new Color(0.6f, 0.45f, 0.95f, 1f);
+            else if (boss.Kind == EnemyKind.EndlessNight) _introColor = new Color(0.45f, 0.55f, 1f, 1f);
+            else if (boss.Kind == EnemyKind.FirstChild) _introColor = new Color(1f, 0.92f, 0.65f, 1f);
+            else if (boss.Kind == EnemyKind.LightSelf) _introColor = new Color(1f, 1f, 0.85f, 1f);
             Time.timeScale = 0f;
 
             _introZoom = IntroZoom;
@@ -912,9 +923,15 @@ namespace SteamGame.Prototype
                 case EnemyKind.TwinSun:
                 case EnemyKind.TwinMoon: return 280f + 100f * Mathf.Max(0, extra - 1);
                 case EnemyKind.LightLord: return 1000f + 300f * Mathf.Max(0, extra - 1);
-                // 3스테이지 보스들. 마지막 스테이지라 더 강해지지 않는다.
+                // 3스테이지부터는 스테이지마다 보스가 따로 있어 더 강해지지 않는다.
                 case EnemyKind.ClockKnight: return 700f;
                 case EnemyKind.ClockMaster: return 1500f;
+                case EnemyKind.DuskHunter: return 900f;
+                case EnemyKind.SunGiant: return 1700f;
+                case EnemyKind.HungryShadow: return 1100f;
+                case EnemyKind.EndlessNight: return 1700f;
+                case EnemyKind.FirstChild: return 1200f;
+                case EnemyKind.LightSelf: return 1900f;
                 case EnemyKind.Shield: return 40f + 12f * extra;
                 case EnemyKind.Flyer: return 20f + 6f * extra;
                 default: return 30f + 10f * extra;

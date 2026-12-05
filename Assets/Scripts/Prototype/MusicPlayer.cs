@@ -10,6 +10,9 @@ namespace SteamGame.Prototype
         Citadel,
         Sanctum,
         Clocktower,
+        Canyon,
+        Forest,
+        Cradle,
         Boss,
     }
 

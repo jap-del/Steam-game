@@ -23,5 +23,11 @@ namespace SteamGame.Prototype
         /// <summary>분신 고정이 유지되는 시간과, 풀린 뒤 다시 쓸 수 있을 때까지의 시간.</summary>
         public float AnchorDuration = 3f;
         public float AnchorCooldown = 10f;
+        /// <summary>
+        /// 분신을 고정하는 순간 분신에게서 퍼지는 그림자 파동. 반지름과, 본체 공격력에 곱하는 피해 배율.
+        /// 파동은 분신의 공격으로 치므로 곧바로 내가 같은 적을 때리면 협공이 된다.
+        /// </summary>
+        public float AnchorPulseRadius = 3f;
+        public float AnchorPulseScale = 1.2f;
     }
 }

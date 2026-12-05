@@ -77,7 +77,7 @@ namespace SteamGame.Prototype
             }
             else
             {
-                tint = ClockTint(tint);
+                tint = RealmTint(ClockTint(tint));
                 if (Kind == EnemyKind.ClockKnight && _knightFrozen > 0f && _staggerTimer <= 0f && flash.a <= 0f)
                 {
                     flash = WithAlpha(FrozenTint, FrozenFlashAlpha);

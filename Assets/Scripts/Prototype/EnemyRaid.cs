@@ -8,6 +8,7 @@ namespace SteamGame.Prototype
     ///   EnemyCitadel.cs: 성채의 문지기(철갑과 바위), 봉인의 수호자(봉인석의 순서)
     ///   EnemySanctum.cs: 쌍둥이 수문장(빛의 끈과 해와 달), 백광의 군주(옮겨 붙는 표식, 두 번 내리는 심판)
     ///   EnemyClock.cs: 태엽 기사(시계 감옥과 태엽 갑옷), 시계탑의 주인(시계 방패와 역행)
+    ///   EnemyRealms.cs: 4~6스테이지 보스 여섯(EnemyDusk.cs, EnemyNight.cs, EnemyCradle.cs)으로 나눠 보낸다
     /// 화면에는 기믹의 풀이나 힌트를 띄우지 않는다. 플레이어가 보고 듣고 알아내야 한다.
     /// </summary>
     public sealed partial class Enemy
@@ -24,6 +25,12 @@ namespace SteamGame.Prototype
         private static readonly float[] LordMarks = { LordArmorAt, LordEclipseAt };
         private static readonly float[] KnightMarks = { KnightSecondPhaseAt };
         private static readonly float[] MasterMarks = { MasterGuardAt, MasterMidnightAt };
+        private static readonly float[] HunterMarks = { HunterCloakAt, HunterDuskAt };
+        private static readonly float[] GiantMarks = { GiantPourAt, GiantNoonAt };
+        private static readonly float[] HungryMarks = { StealAt, HungerAt };
+        private static readonly float[] NightMarks = { NightAt, DeepNightAt };
+        private static readonly float[] FirstChildMarks = { FirstHaloAt, FirstNoonAt };
+        private static readonly float[] LightSelfMarks = { SelfForeseeAt, SelfProphecyAt };
 
         /// <summary>보스의 단계. 1에서 시작해 체력이 정해진 비율 아래로 내려갈 때마다 오른다.</summary>
         private int _phase = 1;
@@ -47,6 +54,12 @@ namespace SteamGame.Prototype
                     case EnemyKind.LightLord: return "성소를 비추는 하얀 왕";
                     case EnemyKind.ClockKnight: return "녹슬지 않는 태엽의 칼날";
                     case EnemyKind.ClockMaster: return "멈춘 시계탑의 마지막 주인";
+                    case EnemyKind.DuskHunter: return "길어지는 그림자를 베는 자";
+                    case EnemyKind.SunGiant: return "지는 해를 등에 진 자";
+                    case EnemyKind.HungryShadow: return "주인을 찾아 헤매는 그림자";
+                    case EnemyKind.EndlessNight: return "다시는 해를 보내지 않으려는 밤";
+                    case EnemyKind.FirstChild: return "천 년 전 빛을 내려놓지 못한 아이";
+                    case EnemyKind.LightSelf: return "2초 앞의 나";
                     default: return "";
                 }
             }
@@ -66,6 +79,12 @@ namespace SteamGame.Prototype
                     case EnemyKind.LightLord: return "백광의 군주";
                     case EnemyKind.ClockKnight: return "태엽 기사";
                     case EnemyKind.ClockMaster: return "시계탑의 주인";
+                    case EnemyKind.DuskHunter: return "노을 사냥꾼";
+                    case EnemyKind.SunGiant: return "해를 붙드는 거인";
+                    case EnemyKind.HungryShadow: return "굶주린 그림자";
+                    case EnemyKind.EndlessNight: return "끝나지 않는 밤";
+                    case EnemyKind.FirstChild: return "첫 번째 해의 아이";
+                    case EnemyKind.LightSelf: return "빛의 나";
                     default: return "";
                 }
             }
@@ -84,6 +103,8 @@ namespace SteamGame.Prototype
                 if (IsTethered) return "연결";
                 string clock = ClockBarStatus;
                 if (clock != null) return clock;
+                string realm = RealmBarStatus;
+                if (realm != null) return realm;
                 if (Kind == EnemyKind.LightLord && _phase >= 3) return "일식";
                 if (_twin != null && _twin._downed) return "격노";
                 return null;
@@ -102,6 +123,12 @@ namespace SteamGame.Prototype
                     case EnemyKind.LightLord: return LordMarks;
                     case EnemyKind.ClockKnight: return KnightMarks;
                     case EnemyKind.ClockMaster: return MasterMarks;
+                    case EnemyKind.DuskHunter: return HunterMarks;
+                    case EnemyKind.SunGiant: return GiantMarks;
+                    case EnemyKind.HungryShadow: return HungryMarks;
+                    case EnemyKind.EndlessNight: return NightMarks;
+                    case EnemyKind.FirstChild: return FirstChildMarks;
+                    case EnemyKind.LightSelf: return LightSelfMarks;
                     default: return null;
                 }
             }
@@ -118,6 +145,7 @@ namespace SteamGame.Prototype
             if (!IsBoss) return;
             BuildCitadel();
             BuildClock();
+            BuildRealms();
 
             // 철갑, 보호막, 빛의 갑옷을 두르면 몸 둘레에 빛이 생긴다.
             Color aura;
@@ -147,6 +175,7 @@ namespace SteamGame.Prototype
             TickCitadel(dt);
             TickSanctum(dt);
             TickClock(dt);
+            TickRealms(dt);
             TickDropThrough();
             return false;
         }
@@ -157,6 +186,7 @@ namespace SteamGame.Prototype
             CheckCitadelPhases();
             CheckLordPhases();
             CheckClockPhases();
+            CheckRealmPhases();
         }
 
         /// <summary>true이면 이 공격은 막혔다. 막힌 까닭을 짧은 글자로 보여 준다.</summary>
@@ -166,6 +196,7 @@ namespace SteamGame.Prototype
             if (_ironclad) return Block("팅", IronTextColor);
             if (_sealed) return Block("보호막", SealTextColor);
             if (_armored) return Block("갑옷", ArmorTextColor);
+            if (BlockedByRealms(source)) return true;
             return BlockedByTwins(source);
         }
 
@@ -183,6 +214,7 @@ namespace SteamGame.Prototype
         private void OnRaidHit(bool pincer)
         {
             OnKnightHit(pincer);
+            OnRealmHit(pincer);
         }
 
         /// <summary>받는 피해에 곱하는 값. 무너져 있으면 더 아프고, 태엽 갑옷은 덜 아프다.</summary>
@@ -191,6 +223,7 @@ namespace SteamGame.Prototype
             float scale = _staggerTimer > 0f ? StaggerDamageScale : 1f;
             if (Kind == EnemyKind.ClockKnight && _staggerTimer <= 0f) scale *= KnightArmorScale;
             if (Kind == EnemyKind.TwinMoon && source == HitSource.Shadow) scale *= MoonShadowDamageScale;
+            scale *= RealmDamageScale();
             return scale;
         }
 
@@ -205,7 +238,7 @@ namespace SteamGame.Prototype
         private Color RaidTint(Color color)
         {
             if (_downed) return new Color(_baseColor.r * 0.3f, _baseColor.g * 0.3f, _baseColor.b * 0.35f, 1f);
-            return ClockTint(color);
+            return RealmTint(ClockTint(color));
         }
 
         private void UpdateRaidVisuals()
@@ -225,6 +258,7 @@ namespace SteamGame.Prototype
             UpdateTwinVisuals();
             UpdateLordVisuals();
             UpdateClockVisuals();
+            UpdateRealmVisuals();
         }
 
         private void ClearRaidObjects()
@@ -232,18 +266,22 @@ namespace SteamGame.Prototype
             ClearCitadelObjects();
             ClearSanctumObjects();
             ClearClockObjects();
+            ClearRealmObjects();
         }
 
         /// <summary>플레이어가 분신과 자리를 바꿨다. 표식이 옮겨 붙는다.</summary>
         public void OnPlayerSwapped()
         {
             OnLordSwap();
+            OnRealmSwap();
         }
 
         // ---- 움직임 ----
 
         private float ChaseSpeed(Vector2 toPlayer)
         {
+            float realmSpeed;
+            if (TryRealmChase(toPlayer, out realmSpeed)) return realmSpeed;
             float distanceX = Mathf.Abs(toPlayer.x);
             switch (Kind)
             {

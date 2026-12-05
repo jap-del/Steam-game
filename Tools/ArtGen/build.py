@@ -12,6 +12,7 @@ from PIL import Image
 import player
 import enemies
 import bosses
+import realms
 import statics
 import folk
 import village
@@ -351,7 +352,7 @@ def main():
     sf = {k: [recolor(f, sm) for f in v] for k, v in pf.items()}
     export_character('PlayerShadow', sf, PLAYER_ORDER, piv, player_attack_clip)
 
-    for name, (fn, (cx, gy)) in list(enemies.ALL.items()) + list(bosses.ALL.items()):
+    for name, (fn, (cx, gy)) in list(enemies.ALL.items()) + list(bosses.ALL.items()) + list(realms.ALL.items()):
         fr = fn()
         if name == 'Flyer':
             # Flies: centre the drawing on the collider (0.6 tall) instead of standing on its feet.
