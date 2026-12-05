@@ -997,6 +997,7 @@ namespace SteamGame.Prototype
             float judgment = 0f;
             float cage = 0f;
             float reversal = 0f;
+            Enemy realm = null;
             for (int i = 0; i < _bosses.Count; i++)
             {
                 Enemy boss = _bosses[i];
@@ -1016,6 +1017,13 @@ namespace SteamGame.Prototype
                 judgment = Mathf.Max(judgment, boss.JudgmentRemaining);
                 cage = Mathf.Max(cage, boss.CageRemaining);
                 reversal = Mathf.Max(reversal, boss.ReversalRemaining);
+                if (realm == null && boss.CountdownLabel != null) realm = boss;
+            }
+
+            if (realm != null)
+            {
+                // 4~6스테이지 보스의 큰 기술(해 붓기, 배부름, 예언). 무엇을 해야 하는지는 알려 주지 않고 남은 시간만 보인다.
+                DrawCountdown(realm.CountdownLabel, realm.CountdownRemaining, realm.CountdownTotal, new Color(1f, 0.78f, 0.5f, 1f));
             }
 
             if (reversal > 0f)

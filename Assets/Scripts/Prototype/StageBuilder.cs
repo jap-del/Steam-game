@@ -59,8 +59,11 @@ namespace SteamGame.Prototype
     /// <summary>
     /// 방을 만든다. 전투방은 미리 정해 둔 구간(평지, 계단, 구덩이, 언덕, 탑, 섬)을
     /// 무작위 순서로 이어 붙이고, 보스방과 상점, 퍼즐방은 정해진 모양으로 만든다.
-    /// 스테이지마다 지역이 다르다. 1스테이지는 무너진 성채, 2스테이지는 빛의 성소, 3스테이지는 멈춘 시계탑이다.
-    /// 빛의 성소에는 밟으면 금이 가서 깨지는 유리 발판이, 멈춘 시계탑에는 박자에 맞춰 솟는 바닥 가시가 있다.
+    /// 스테이지마다 지역이 다르다. 1스테이지는 무너진 성채, 2스테이지는 빛의 성소, 3스테이지는 멈춘 시계탑,
+    /// 4스테이지는 황혼의 협곡, 5스테이지는 첫 밤의 숲, 6스테이지는 해의 요람이다.
+    /// 빛의 성소에는 밟으면 금이 가서 깨지는 유리 발판이, 멈춘 시계탑에는 박자에 맞춰 솟는 바닥 가시가,
+    /// 황혼의 협곡에는 밟으면 무너지는 바위 발판이 있다. 첫 밤의 숲은 높은 나무 발판과 뿌리 다리,
+    /// 해의 요람은 앞 지역들의 유리 발판과 가시가 섞여 나온다.
     /// </summary>
     public static class StageBuilder
     {
@@ -77,6 +80,14 @@ namespace SteamGame.Prototype
             public bool LightShafts;
             /// <summary>배경에 천천히 도는 큰 톱니바퀴를 건다.</summary>
             public bool Gears;
+            /// <summary>배경의 빛줄기 색. 정하지 않으면(투명) 푸른빛(LightShaftColor)을 쓴다.</summary>
+            public Color ShaftColor;
+            /// <summary>방 뒤에 지는 해를 낮게 건다.</summary>
+            public bool Sunset;
+            /// <summary>배경 기둥 대신 나무를 세우고, 하늘에 별을 뿌린다.</summary>
+            public bool Forest;
+            /// <summary>방 뒤 높은 곳에 커다란 해의 고리를 건다.</summary>
+            public bool SunHalo;
         }
 
         private static readonly Theme Citadel = new Theme
@@ -111,6 +122,49 @@ namespace SteamGame.Prototype
             Gears = true,
         };
 
+        private static readonly Theme Canyon = new Theme
+        {
+            Name = "황혼의 협곡",
+            Solid = new Color(0.5f, 0.33f, 0.27f, 1f),
+            Backdrop = new Color(0.24f, 0.13f, 0.13f, 1f),
+            Cap = new Color(0.88f, 0.52f, 0.3f, 1f),
+            FarWall = new Color(0.17f, 0.085f, 0.09f, 1f),
+            Background = new Color(0.13f, 0.06f, 0.07f, 1f),
+            Sunset = true,
+        };
+
+        private static readonly Theme Forest = new Theme
+        {
+            Name = "첫 밤의 숲",
+            Solid = new Color(0.22f, 0.27f, 0.3f, 1f),
+            Backdrop = new Color(0.07f, 0.11f, 0.12f, 1f),
+            Cap = new Color(0.3f, 0.52f, 0.46f, 1f),
+            FarWall = new Color(0.045f, 0.06f, 0.085f, 1f),
+            Background = new Color(0.025f, 0.03f, 0.06f, 1f),
+            Forest = true,
+        };
+
+        private static readonly Theme Cradle = new Theme
+        {
+            Name = "해의 요람",
+            Solid = new Color(0.68f, 0.6f, 0.46f, 1f),
+            Backdrop = new Color(0.34f, 0.28f, 0.2f, 1f),
+            Cap = new Color(1f, 0.84f, 0.5f, 1f),
+            FarWall = new Color(0.23f, 0.19f, 0.14f, 1f),
+            Background = new Color(0.17f, 0.13f, 0.09f, 1f),
+            LightShafts = true,
+            ShaftColor = new Color(1f, 0.92f, 0.7f, 0.05f),
+            SunHalo = true,
+        };
+
+        private static readonly Color SunsetColor = new Color(1f, 0.5f, 0.28f, 0.28f);
+        private static readonly Color SunsetHazeColor = new Color(1f, 0.45f, 0.3f, 0.08f);
+        private static readonly Color StarColor = new Color(0.85f, 0.9f, 1f, 0.5f);
+        private static readonly Color MoonColor = new Color(0.8f, 0.85f, 1f, 0.16f);
+        private static readonly Color TreeLeafColor = new Color(0.05f, 0.1f, 0.1f, 1f);
+        private static readonly Color HaloColor = new Color(1f, 0.9f, 0.6f, 0.12f);
+        private static readonly Color CanopyColor = new Color(0.36f, 0.52f, 0.42f, 1f);
+
         private static readonly Color BackgroundGearColor = new Color(0.22f, 0.17f, 0.13f, 1f);
 
         private static readonly Color GlassColor = new Color(0.7f, 0.92f, 1f, 0.6f);
@@ -123,8 +177,15 @@ namespace SteamGame.Prototype
 
         private static Theme ThemeFor(int stage)
         {
-            if (stage >= 3) return Clocktower;
-            return stage == 2 ? Sanctum : Citadel;
+            switch (stage)
+            {
+                case 1: return Citadel;
+                case 2: return Sanctum;
+                case 3: return Clocktower;
+                case 4: return Canyon;
+                case 5: return Forest;
+                default: return stage <= 0 ? Citadel : Cradle;
+            }
         }
 
         /// <summary>그 스테이지의 지역 이름. 화면에 보여 준다.</summary>
@@ -152,23 +213,41 @@ namespace SteamGame.Prototype
 
         // 바닥 조각. 맞닿은 조각은 하나의 충돌체로 합쳐서 이음매에 걸리지 않게 한다.
         private static readonly List<Vector2> GroundSpans = new List<Vector2>();
+        // 바닥 위에 바로 선 블록(계단 단, 기둥)이 덮는 가로 구간. 그 아래로는 바닥의 이끼 띠를 깔지 않는다.
+        private static readonly List<Vector2> GroundCovers = new List<Vector2>();
+
+        /// <summary>블록이 땅과 만나는 곳에 드리우는 그늘.</summary>
+        private static readonly Color ContactShade = new Color(0f, 0f, 0f, 0.38f);
+        /// <summary>떠 있는 발판의 아랫면 그늘.</summary>
+        private static readonly Color UndersideShade = new Color(0f, 0f, 0f, 0.3f);
+        /// <summary>이끼가 블록 옆면으로 흘러내리는 길이(유닛). 그림은 0.5유닛이다.</summary>
+        private const float DripScale = 1f;
+        /// <summary>윗면 이끼가 블록 가장자리 밖으로 살짝 튀어나오는 정도.</summary>
+        private const float CapOverhang = 0.0625f;
 
         public static StageLayout Build(Transform parent, RoomType type, int stage, bool withDummy)
         {
             var layout = new StageLayout();
             layout.Type = type;
             GroundSpans.Clear();
+            GroundCovers.Clear();
             _theme = ThemeFor(stage);
 
             switch (type)
             {
                 case RoomType.MidBoss:
-                    if (stage >= 3) BuildKnightRoom(parent, layout);
+                    if (stage >= 6) BuildFirstChildRoom(parent, layout);
+                    else if (stage == 5) BuildHungryRoom(parent, layout);
+                    else if (stage == 4) BuildHunterRoom(parent, layout);
+                    else if (stage == 3) BuildKnightRoom(parent, layout);
                     else if (stage == 2) BuildTwinRoom(parent, layout);
                     else BuildGatekeeperRoom(parent, layout);
                     break;
                 case RoomType.Boss:
-                    if (stage >= 3) BuildMasterRoom(parent, layout);
+                    if (stage >= 6) BuildLightSelfRoom(parent, layout);
+                    else if (stage == 5) BuildNightRoom(parent, layout);
+                    else if (stage == 4) BuildGiantRoom(parent, layout);
+                    else if (stage == 3) BuildMasterRoom(parent, layout);
                     else if (stage == 2) BuildLightLordRoom(parent, layout);
                     else BuildGuardianRoom(parent, layout);
                     break;
@@ -191,15 +270,17 @@ namespace SteamGame.Prototype
                 float left = GroundSpans[i].x;
                 float right = GroundSpans[i].y;
                 Solid(parent, "Ground", new Vector2((left + right) * 0.5f, GroundTop - GroundDepth * 0.5f), new Vector2(right - left, GroundDepth));
-                Cap(parent, left, right, GroundTop);
+                GroundCap(parent, left, right, layout.Width);
             }
             GroundSpans.Clear();
+            GroundCovers.Clear();
 
             Solid(parent, "WallLeft", new Vector2(-0.5f, GroundTop + 8f), new Vector2(1f, 34f));
             Solid(parent, "WallRight", new Vector2(layout.Width + 0.5f, GroundTop + 8f), new Vector2(1f, 34f));
 
             // 방 뒤쪽을 덮는 먼 벽. 타일을 두 배 크기로 깔아서 멀리 있는 것처럼 보이게 한다.
             PixelSprites.CreateTiled("FarWall", parent, new Vector2(layout.Width * 0.5f, GroundTop + 6f), new Vector2(layout.Width + 40f, 40f), "Stone", PixelSprites.PixelsPerUnit * 0.5f, _theme.FarWall, -20);
+            Sky(parent, layout.Width);
             return layout;
         }
 
@@ -223,6 +304,9 @@ namespace SteamGame.Prototype
             ChunkBuilder[] chunks;
             if (_theme == Sanctum) chunks = new ChunkBuilder[] { Flat, Steps, Terrace, Tower, GlassBridge, GlassClimb, Colonnade };
             else if (_theme == Clocktower) chunks = new ChunkBuilder[] { Flat, Steps, Terrace, Tower, Islands, SpikeHall, SpikeStairs };
+            else if (_theme == Canyon) chunks = new ChunkBuilder[] { Flat, Steps, Pit, Islands, Mesa, CrumbleBridge, CrumbleLedges };
+            else if (_theme == Forest) chunks = new ChunkBuilder[] { Flat, Steps, Terrace, Tower, RootBridge, Treetops };
+            else if (_theme == Cradle) chunks = new ChunkBuilder[] { Flat, Tower, GlassBridge, GlassClimb, SpikeHall, SpikeStairs, Colonnade, Mesa };
             else chunks = new ChunkBuilder[] { Flat, Steps, Pit, Terrace, Tower, Islands };
             int count = stage >= 3 ? 3 : 2;
             int previous = -1;
@@ -333,6 +417,99 @@ namespace SteamGame.Prototype
             layout.Width = width;
         }
 
+        /// <summary>
+        /// 4스테이지 중간 보스방: 노을 사냥꾼. 넓은 평지(사냥꾼의 긴 그림자가 바닥에 누울 자리)와
+        /// 양쪽의 높은 발판(화살비를 피해 올라가지만 그림자에서는 멀어진다).
+        /// </summary>
+        private static void BuildHunterRoom(Transform parent, StageLayout layout)
+        {
+            const float width = 42f;
+            Ground(0f, width);
+            Platform(parent, 9f, 2.6f, 4f);
+            Platform(parent, 33f, 2.6f, 4f);
+            Decorate(parent, 0f, width, false);
+            layout.PlayerSpawn = new Vector2(4f, GroundTop);
+            layout.Enemies.Add(new EnemySpawn(EnemyKind.DuskHunter, new Vector2(28f, GroundTop)));
+            layout.ExitPosition = new Vector2(39f, GroundTop);
+            layout.Width = width;
+        }
+
+        /// <summary>4스테이지 보스방: 해를 붙드는 거인. 굴러오는 해가 끝까지 닿는 아주 넓은 평지와 양쪽 끝의 낮은 발판.</summary>
+        private static void BuildGiantRoom(Transform parent, StageLayout layout)
+        {
+            const float width = 46f;
+            Ground(0f, width);
+            Platform(parent, 7f, 2.4f, 4f);
+            Platform(parent, 39f, 2.4f, 4f);
+            Decorate(parent, 0f, width, false);
+            layout.PlayerSpawn = new Vector2(4f, GroundTop);
+            layout.Enemies.Add(new EnemySpawn(EnemyKind.SunGiant, new Vector2(31f, GroundTop)));
+            layout.ExitPosition = new Vector2(43f, GroundTop);
+            layout.Width = width;
+        }
+
+        /// <summary>5스테이지 중간 보스방: 굶주린 그림자. 웅덩이가 고이는 평지와 양쪽 발판.</summary>
+        private static void BuildHungryRoom(Transform parent, StageLayout layout)
+        {
+            const float width = 40f;
+            Ground(0f, width);
+            Platform(parent, 11f, 2.4f, 4f);
+            Platform(parent, 29f, 2.4f, 4f);
+            Decorate(parent, 0f, width, false);
+            layout.PlayerSpawn = new Vector2(4f, GroundTop);
+            layout.Enemies.Add(new EnemySpawn(EnemyKind.HungryShadow, new Vector2(27f, GroundTop)));
+            layout.ExitPosition = new Vector2(37f, GroundTop);
+            layout.Width = width;
+        }
+
+        /// <summary>5스테이지 보스방: 끝나지 않는 밤. 넓은 평지, 양쪽의 낮은 발판, 가운데의 높은 발판.</summary>
+        private static void BuildNightRoom(Transform parent, StageLayout layout)
+        {
+            const float width = 46f;
+            Ground(0f, width);
+            Platform(parent, 10f, 2.4f, 4f);
+            Platform(parent, 36f, 2.4f, 4f);
+            Platform(parent, 23f, 4.4f, 5f);
+            Decorate(parent, 0f, width, false);
+            layout.PlayerSpawn = new Vector2(4f, GroundTop);
+            layout.Enemies.Add(new EnemySpawn(EnemyKind.EndlessNight, new Vector2(33f, GroundTop)));
+            layout.ExitPosition = new Vector2(43f, GroundTop);
+            layout.Width = width;
+        }
+
+        /// <summary>
+        /// 6스테이지 중간 보스방: 첫 번째 해의 아이. 바닥 위로 넓은 차양 발판 둘이 그늘을 드리운다.
+        /// 차양의 윗면 가운데가 기믹 자리(GimmickPoints)다.
+        /// </summary>
+        private static void BuildFirstChildRoom(Transform parent, StageLayout layout)
+        {
+            const float width = 44f;
+            Ground(0f, width);
+            Canopy(parent, 13f, 3.4f, 5f);
+            Canopy(parent, 31f, 3.4f, 5f);
+            Decorate(parent, 0f, width, false);
+            layout.PlayerSpawn = new Vector2(4f, GroundTop);
+            layout.Enemies.Add(new EnemySpawn(EnemyKind.FirstChild, new Vector2(24f, GroundTop)));
+            layout.ExitPosition = new Vector2(41f, GroundTop);
+            layout.Width = width;
+            layout.GimmickPoints.Add(new Vector2(13f, GroundTop + 3.4f));
+            layout.GimmickPoints.Add(new Vector2(31f, GroundTop + 3.4f));
+        }
+
+        /// <summary>6스테이지 보스방: 빛의 나. 가운데가 비어 있는 넓은 평지와 양쪽 발판.</summary>
+        private static void BuildLightSelfRoom(Transform parent, StageLayout layout)
+        {
+            const float width = 44f;
+            Ground(0f, width);
+            Platform(parent, 10f, 2.4f, 4f);
+            Platform(parent, 34f, 2.4f, 4f);
+            Decorate(parent, 0f, width, false);
+            layout.PlayerSpawn = new Vector2(4f, GroundTop);
+            layout.Enemies.Add(new EnemySpawn(EnemyKind.LightSelf, new Vector2(32f, GroundTop)));
+            layout.ExitPosition = new Vector2(41f, GroundTop);
+            layout.Width = width;
+        }
+
         /// <summary>상점: 물건 자리 세 개가 있는 작은 방.</summary>
         private static void BuildShopRoom(StageLayout layout)
         {
@@ -435,8 +612,7 @@ namespace SteamGame.Prototype
         private static float Terrace(Transform parent, float x, int stage, StageLayout layout)
         {
             Ground(x, x + 30f);
-            Solid(parent, "Terrace", new Vector2(x + 15f, GroundTop + 1f), new Vector2(12f, 2f));
-            Cap(parent, x + 9f, x + 21f, GroundTop + 2f);
+            GroundBlock(parent, "Terrace", x + 9f, x + 21f, 2f);
             Spawn(layout, EnemyKind.Brute, x + 12.5f, 2f);
             Spawn(layout, EnemyKind.Brute, x + 18f, 2f);
             Spawn(layout, EnemyKind.Shooter, x + 26f, 0f);
@@ -500,8 +676,7 @@ namespace SteamGame.Prototype
             for (int i = 0; i < 3; i++)
             {
                 float columnX = x + 8f + i * 8f;
-                Solid(parent, "Column", new Vector2(columnX, GroundTop + 1f), new Vector2(1.5f, 2f));
-                Cap(parent, columnX - 0.75f, columnX + 0.75f, GroundTop + 2f);
+                GroundBlock(parent, "Column", columnX - 0.75f, columnX + 0.75f, 2f);
             }
             Platform(parent, x + 16f, 4.4f, 8f);
             Spawn(layout, EnemyKind.Shooter, x + 16f, 4.4f);
@@ -540,7 +715,153 @@ namespace SteamGame.Prototype
             return 30f;
         }
 
+        /// <summary>황혼의 협곡: 땅에서 솟은 낮은 바위와 높은 바위 언덕. 낮은 바위를 딛고 언덕 위의 적에게 올라간다.</summary>
+        private static float Mesa(Transform parent, float x, int stage, StageLayout layout)
+        {
+            Ground(x, x + 30f);
+            GroundBlock(parent, "Mesa", x + 7f, x + 10.5f, 1.8f);
+            GroundBlock(parent, "Mesa", x + 12.5f, x + 20f, 3.6f);
+            Spawn(layout, EnemyKind.Shooter, x + 18f, 3.6f);
+            Spawn(layout, EnemyKind.Brute, x + 14.5f, 3.6f);
+            Spawn(layout, EnemyKind.Brute, x + 25f, 0f);
+            Spawn(layout, EnemyKind.Brute, x + 4f, 0f);
+            return 30f;
+        }
+
+        /// <summary>황혼의 협곡: 넓은 낭떠러지 위의 바위 발판. 밟으면 무너지므로 멈추지 않고 건너가야 한다.</summary>
+        private static float CrumbleBridge(Transform parent, float x, int stage, StageLayout layout)
+        {
+            Ground(x, x + 7f);
+            Crumble(parent, x + 9.5f, 0.8f, 3f);
+            Crumble(parent, x + 14f, 1.8f, 3f);
+            Crumble(parent, x + 18.5f, 0.8f, 3f);
+            Ground(x + 21f, x + 33f);
+            Spawn(layout, EnemyKind.Shooter, x + 30f, 0f);
+            Spawn(layout, EnemyKind.Brute, x + 25f, 0f);
+            Spawn(layout, EnemyKind.Brute, x + 28f, 0f);
+            return 33f;
+        }
+
+        /// <summary>황혼의 협곡: 바닥 위의 무너지는 바위 턱을 밟고 높은 발판의 원거리 적에게 올라간다.</summary>
+        private static float CrumbleLedges(Transform parent, float x, int stage, StageLayout layout)
+        {
+            Ground(x, x + 28f);
+            Crumble(parent, x + 7f, 2f, 3f);
+            Crumble(parent, x + 12f, 4f, 3f);
+            Platform(parent, x + 18f, 5.4f, 4f);
+            Spawn(layout, EnemyKind.Shooter, x + 18f, 5.4f);
+            Spawn(layout, EnemyKind.Brute, x + 15f, 0f);
+            Spawn(layout, EnemyKind.Brute, x + 24f, 0f);
+            return 28f;
+        }
+
+        /// <summary>첫 밤의 숲: 낭떠러지를 잇는 뿌리 다리. 높낮이가 다른 발판을 건너며 싸운다.</summary>
+        private static float RootBridge(Transform parent, float x, int stage, StageLayout layout)
+        {
+            Ground(x, x + 7f);
+            Platform(parent, x + 10f, 1f, 4f);
+            Platform(parent, x + 16f, 2.6f, 5f);
+            Platform(parent, x + 22f, 1f, 4f);
+            Ground(x + 25f, x + 34f);
+            Spawn(layout, EnemyKind.Shooter, x + 16f, 2.6f);
+            Spawn(layout, EnemyKind.Brute, x + 29f, 0f);
+            Spawn(layout, EnemyKind.Brute, x + 32f, 0f);
+            return 34f;
+        }
+
+        /// <summary>첫 밤의 숲: 나뭇가지 발판 둘을 밟고 큰 나무의 우듬지까지 올라간다.</summary>
+        private static float Treetops(Transform parent, float x, int stage, StageLayout layout)
+        {
+            Ground(x, x + 30f);
+            const float canopyHeight = 5.6f;
+            // 우듬지를 받치는 줄기. 그림일 뿐 부딪히지 않는다.
+            PixelSprites.CreateTiled("BigTrunk", parent, new Vector2(x + 19f, GroundTop + (canopyHeight - 0.5f) * 0.5f), new Vector2(1.4f, canopyHeight - 0.5f), "Stone", PixelSprites.PixelsPerUnit, Color.Lerp(_theme.Backdrop, _theme.Solid, 0.5f), -5);
+            Platform(parent, x + 8f, 2f, 4f);
+            Platform(parent, x + 13f, 3.8f, 3f);
+            Canopy(parent, x + 19f, canopyHeight, 6f);
+            Spawn(layout, EnemyKind.Shooter, x + 19f, canopyHeight);
+            Spawn(layout, EnemyKind.Brute, x + 5f, 0f);
+            Spawn(layout, EnemyKind.Brute, x + 24f, 0f);
+            Spawn(layout, EnemyKind.Brute, x + 27f, 0f);
+            return 30f;
+        }
+
         // ---- 재료 ----
+
+        /// <summary>
+        /// 무너지는 바위 발판. 유리 발판과 같이 올라서면 떨리다가 무너지고 잠시 뒤 다시 생긴다(GlassPlatform).
+        /// 생김새만 지역의 돌이다.
+        /// </summary>
+        private static void Crumble(Transform parent, float centerX, float height, float width)
+        {
+            Vector2 center = new Vector2(centerX, GroundTop + height - PlatformThickness * 0.5f);
+            Vector2 size = new Vector2(width, PlatformThickness);
+            Color rock = Color.Lerp(_theme.Solid, _theme.Backdrop, 0.25f);
+            SpriteRenderer body = PixelSprites.CreateTiled("CrumbleRock", parent, center, size, "Stone", PixelSprites.PixelsPerUnit, rock, 0);
+            var collider = body.gameObject.AddComponent<BoxCollider2D>();
+            collider.size = size;
+            collider.offset = Vector2.zero;
+            var effector = collider.gameObject.AddComponent<PlatformEffector2D>();
+            effector.useOneWay = true;
+            effector.surfaceArc = 170f;
+            collider.usedByEffector = true;
+
+            float top = GroundTop + height;
+            SpriteRenderer cap = PixelSprites.CreateTiled("CrumbleCap", parent, new Vector2(centerX, top - CapHeight * 0.5f), new Vector2(width, CapHeight), "Cap", PixelSprites.PixelsPerUnit, _theme.Cap, 1);
+            // 금이 간 바위처럼 보이도록 가운데에 어두운 틈을 하나 긋는다.
+            SpriteRenderer crack = PrototypeArt.CreateBox("CrumbleCrack", parent, new Vector2(centerX + width * 0.12f, center.y), new Vector2(0.0625f, PlatformThickness * 0.8f), UndersideShade, 1);
+            body.gameObject.AddComponent<GlassPlatform>().Build(collider, new[] { body, cap, crack });
+        }
+
+        /// <summary>넓은 잎을 얹은 발판. 보통 발판과 같지만 위에 잎이 덮여 그늘을 드리우는 차양처럼 보인다.</summary>
+        private static void Canopy(Transform parent, float centerX, float height, float width)
+        {
+            Platform(parent, centerX, height, width);
+            Color leaf = _theme == Forest ? CanopyColor : Color.Lerp(_theme.Cap, _theme.Solid, 0.35f);
+            float top = GroundTop + height;
+            for (int i = 0; i < 3; i++)
+            {
+                float u = (i - 1) / 1f;
+                var position = new Vector2(centerX + u * width * 0.32f, top + 0.15f + (i == 1 ? 0.2f : 0f));
+                float diameter = width * (i == 1 ? 0.5f : 0.38f);
+                SpriteRenderer puff = GroundArt.Place("CanopyLeaf", parent, GroundArt.Disc, position, leaf, 1);
+                puff.transform.localScale = new Vector3(diameter * 2f, diameter * 0.9f, 1f);
+            }
+        }
+
+        /// <summary>방 하나에 한 번, 하늘의 해와 달과 별을 건다. 먼 벽 바로 앞에 그린다.</summary>
+        private static void Sky(Transform parent, float width)
+        {
+            if (_theme.Sunset)
+            {
+                // 지는 해: 방 가운데 뒤로 낮게 걸리고, 지평선을 따라 노을빛이 번진다.
+                SpriteRenderer sun = GroundArt.Place("SettingSun", parent, GroundArt.Disc, new Vector2(width * 0.5f, GroundTop + 3.5f), SunsetColor, -19);
+                sun.transform.localScale = new Vector3(20f, 20f, 1f);
+                HazardArt.Create("SunsetHaze", parent, new Vector2(width * 0.5f, GroundTop + 2.5f), new Vector2(width + 40f, 6f), HazardArt.Soft, SunsetHazeColor, -18);
+            }
+            if (_theme.Forest)
+            {
+                // 첫 밤의 하늘: 흐린 달과 별.
+                SpriteRenderer moon = GroundArt.Place("Moon", parent, GroundArt.Disc, new Vector2(width * 0.7f, GroundTop + 12f), MoonColor, -19);
+                moon.transform.localScale = new Vector3(6f, 6f, 1f);
+                int stars = Mathf.RoundToInt(width * 0.9f);
+                for (int i = 0; i < stars; i++)
+                {
+                    var position = new Vector2(Random.Range(-6f, width + 6f), GroundTop + Random.Range(7f, 17f));
+                    float size = Random.value < 0.15f ? 0.125f : 0.0625f;
+                    Color color = HazardArt.WithAlpha(StarColor, StarColor.a * Random.Range(0.4f, 1f));
+                    PrototypeArt.CreateBox("Star", parent, position, new Vector2(size, size), color, -19);
+                }
+            }
+            if (_theme.SunHalo)
+            {
+                // 해의 요람: 방 뒤 높은 곳의 커다란 해와 그 둘레의 옅은 고리.
+                SpriteRenderer halo = GroundArt.Place("CradleHalo", parent, GroundArt.Disc, new Vector2(width * 0.5f, GroundTop + 11f), HaloColor, -19);
+                halo.transform.localScale = new Vector3(36f, 36f, 1f);
+                SpriteRenderer core = GroundArt.Place("CradleSun", parent, GroundArt.Disc, new Vector2(width * 0.5f, GroundTop + 11f), HazardArt.WithAlpha(HaloColor, 0.2f), -18);
+                core.transform.localScale = new Vector3(14f, 14f, 1f);
+            }
+        }
 
         /// <summary>바닥에 박자 맞춰 솟는 가시를 깐다. offset만큼 박자를 늦춰서 옆의 가시와 엇갈리게 한다.</summary>
         private static void Spikes(Transform parent, float left, float right, float offset)
@@ -572,7 +893,11 @@ namespace SteamGame.Prototype
             effector.useOneWay = true;
             effector.surfaceArc = 170f;
             collider.usedByEffector = true;
-            Cap(parent, centerX - width * 0.5f, centerX + width * 0.5f, GroundTop + height);
+            float top = GroundTop + height;
+            Cap(parent, centerX - width * 0.5f, centerX + width * 0.5f, top);
+            // 아랫면에 옅은 그늘을 두어 판이 두께를 갖고 떠 있는 것처럼 보이게 한다.
+            PrototypeArt.CreateBox("PlatformUnderside", parent, new Vector2(centerX, top - PlatformThickness + 0.0625f), new Vector2(width, 0.125f), UndersideShade, 1);
+            Drips(parent, centerX - width * 0.5f, centerX + width * 0.5f, top, 0.4f);
         }
 
         /// <summary>
@@ -613,6 +938,61 @@ namespace SteamGame.Prototype
             PixelSprites.CreateTiled("Cap", parent, new Vector2((left + right) * 0.5f, top - CapHeight * 0.5f), new Vector2(right - left, CapHeight), "Cap", PixelSprites.PixelsPerUnit, _theme.Cap, 1);
         }
 
+        /// <summary>
+        /// 바닥에 바로 선 블록. 위는 밟을 수 있고 옆은 벽이다.
+        /// 땅에서 솟아 나온 것처럼 보이도록 이렇게 꾸민다: 블록 아래로는 바닥의 이끼 띠를 깔지 않고(GroundCovers),
+        /// 밑동에는 그늘과 벽을 타고 오르는 풀포기를, 윗면 모서리에는 옆으로 흘러내린 이끼를 둔다.
+        /// </summary>
+        private static void GroundBlock(Transform parent, string name, float left, float right, float height)
+        {
+            float top = GroundTop + height;
+            Solid(parent, name, new Vector2((left + right) * 0.5f, GroundTop + height * 0.5f), new Vector2(right - left, height));
+            GroundCovers.Add(new Vector2(left, right));
+            Cap(parent, left - CapOverhang, right + CapOverhang, top);
+            Drips(parent, left, right, top, Mathf.Min(height * 0.5f, 1f));
+
+            // 밑동의 그늘: 땅에 묻힌 것처럼 아래가 어둡다.
+            float shadeHeight = Mathf.Min(0.6f, height * 0.4f);
+            SpriteRenderer shade = GroundArt.Place(name + "Shade", parent, GroundArt.Fade, new Vector2((left + right) * 0.5f, GroundTop), ContactShade, 1);
+            shade.transform.localScale = new Vector3((right - left) * GroundArt.PixelsPerUnit, shadeHeight / 0.5f, 1f);
+
+            // 벽 밑동에 풀이 돋아 벽을 조금 타고 오른다.
+            GroundArt.Place("Tuft", parent, GroundArt.Tuft, new Vector2(left, GroundTop - 0.03f), _theme.Cap, 2);
+            GroundArt.Place("Tuft", parent, GroundArt.Tuft, new Vector2(right, GroundTop - 0.03f), _theme.Cap, 2, true);
+        }
+
+        /// <summary>윗면 양쪽 모서리에서 이끼가 옆면으로 흘러내린다. length는 흘러내리는 길이의 최대.</summary>
+        private static void Drips(Transform parent, float left, float right, float top, float length)
+        {
+            float scaleY = Mathf.Clamp(length / 0.5f, 0.3f, 2f) * DripScale;
+            var scale = new Vector2(1f, scaleY);
+            GroundArt.Place("MossDrip", parent, GroundArt.MossDrip, new Vector2(right, top - CapHeight * 0.4f), _theme.Cap, 1, false, scale);
+            GroundArt.Place("MossDrip", parent, GroundArt.MossDrip, new Vector2(left, top - CapHeight * 0.4f), _theme.Cap, 1, true, scale);
+        }
+
+        /// <summary>
+        /// 바닥 한 조각의 이끼 띠. 그 위에 선 블록이 덮는 곳은 비워 둔다. 방 끝 벽이 아닌 낭떠러지 쪽 끝에서는
+        /// 이끼가 절벽으로 흘러내린다.
+        /// </summary>
+        private static void GroundCap(Transform parent, float left, float right, float roomWidth)
+        {
+            float from = left;
+            // 덮인 구간을 왼쪽부터 차례로 건너뛴다.
+            GroundCovers.Sort((a, b) => a.x.CompareTo(b.x));
+            for (int i = 0; i < GroundCovers.Count; i++)
+            {
+                Vector2 cover = GroundCovers[i];
+                if (cover.y <= from || cover.x >= right) continue;
+                if (cover.x > from) Cap(parent, from, cover.x, GroundTop);
+                from = Mathf.Max(from, cover.y);
+            }
+            if (from < right) Cap(parent, from, right, GroundTop);
+
+            const float wall = 0.01f;
+            if (left > wall) GroundArt.Place("MossDrip", parent, GroundArt.MossDrip, new Vector2(left, GroundTop - CapHeight * 0.4f), _theme.Cap, 1, true, new Vector2(1f, 1.6f));
+            if (roomWidth <= 0f || right < roomWidth - wall) GroundArt.Place("MossDrip", parent, GroundArt.MossDrip, new Vector2(right, GroundTop - CapHeight * 0.4f), _theme.Cap, 1, false, new Vector2(1f, 1.6f));
+        }
+
         private static void Spawn(StageLayout layout, EnemyKind kind, float x, float heightAboveGround)
         {
             layout.Enemies.Add(new EnemySpawn(kind, new Vector2(x, GroundTop + heightAboveGround)));
@@ -626,10 +1006,31 @@ namespace SteamGame.Prototype
         {
             for (int i = 0; i < 3; i++)
             {
+                if (_theme.Forest)
+                {
+                    // 첫 밤의 숲: 배경 기둥 대신 가느다란 나무줄기와 어두운 잎 뭉치.
+                    float trunkX = x + Random.Range(1f, width - 1f);
+                    float trunkHeight = Random.Range(6f, 11f);
+                    float trunkWidth = Random.Range(0.6f, 1.2f);
+                    PixelSprites.CreateTiled("Trunk", parent, new Vector2(trunkX, GroundTop + trunkHeight * 0.5f), new Vector2(trunkWidth, trunkHeight), "Stone", PixelSprites.PixelsPerUnit, _theme.Backdrop, -10);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var leafPosition = new Vector2(trunkX + Random.Range(-1.6f, 1.6f), GroundTop + trunkHeight + Random.Range(-1.2f, 0.6f));
+                        SpriteRenderer leaf = GroundArt.Place("TreeLeaf", parent, GroundArt.Disc, leafPosition, TreeLeafColor, -9);
+                        float d = Random.Range(2.5f, 4.5f);
+                        leaf.transform.localScale = new Vector3(d * 2f, d * 1.4f, 1f);
+                    }
+                    continue;
+                }
+
                 float pillarWidth = Random.Range(1f, 3f);
                 float pillarHeight = Random.Range(3f, 10f);
                 float centerX = x + Random.Range(1f, width - 1f);
                 PixelSprites.CreateTiled("Backdrop", parent, new Vector2(centerX, GroundTop + pillarHeight * 0.5f), new Vector2(pillarWidth, pillarHeight), "Stone", PixelSprites.PixelsPerUnit, _theme.Backdrop, -10);
+                // 기둥 밑에 조금 넓은 받침돌, 꼭대기에 머릿돌을 얹어 바닥에 그냥 꽂힌 판처럼 보이지 않게 한다.
+                Color trim = Color.Lerp(_theme.Backdrop, _theme.FarWall, 0.45f);
+                PixelSprites.CreateTiled("BackdropBase", parent, new Vector2(centerX, GroundTop + 0.25f), new Vector2(pillarWidth + 0.5f, 0.5f), "Stone", PixelSprites.PixelsPerUnit, trim, -9);
+                PixelSprites.CreateTiled("BackdropHead", parent, new Vector2(centerX, GroundTop + pillarHeight - 0.125f), new Vector2(pillarWidth + 0.25f, 0.25f), "Stone", PixelSprites.PixelsPerUnit, trim, -9);
             }
 
             if (_theme.Gears)
@@ -645,11 +1046,11 @@ namespace SteamGame.Prototype
             }
 
             if (!_theme.LightShafts || !lightShafts) return;
-            // 빛의 성소: 높은 창에서 비스듬히 들어오는 희미한 빛줄기. 바닥까지 닿지 않는다.
+            // 빛의 성소와 해의 요람: 높은 창에서 비스듬히 들어오는 희미한 빛줄기. 바닥까지 닿지 않는다.
             for (int i = 0; i < 2; i++)
             {
                 float centerX = x + Random.Range(2f, width - 2f);
-                SpriteRenderer shaft = PrototypeArt.CreateBox("LightShaft", parent, new Vector2(centerX, GroundTop + 12f), new Vector2(Random.Range(1.2f, 2.4f), 16f), LightShaftColor, -15);
+                SpriteRenderer shaft = PrototypeArt.CreateBox("LightShaft", parent, new Vector2(centerX, GroundTop + 12f), new Vector2(Random.Range(1.2f, 2.4f), 16f), _theme.ShaftColor.a > 0f ? _theme.ShaftColor : LightShaftColor, -15);
                 shaft.transform.localRotation = Quaternion.Euler(0f, 0f, LightShaftTilt);
             }
         }

@@ -1,4 +1,4 @@
-"""The game's music: three stage themes, the hub, the boss fight (normal and enraged) and the boss intro sting.
+"""The game's music: six stage themes, the hub, the boss fight (normal and enraged) and the boss intro sting.
 
 Each function returns a stereo float array. Loops are exactly a whole number of bars long and seamless.
 """
@@ -171,6 +171,92 @@ def clocktower():
     pat = {'t': 'x...x...x...x...', 'c': '..x...x...x...x.', 'k': 'o.....x.o.......', 'r': '....x.......x..x'}
     drums(mix, bpm, bars, pat, kit, skip_bars=())
     return S.master(mix.render(reverb_time=1.6, reverb_tone=5000), rms_db=-17)
+
+
+# ------------------------------------------------------------------ stage 4: twilight canyon (F# minor, wide, plucked)
+
+def canyon():
+    bpm = 88.0
+    tonic = 54  # F#3
+    A = [(0, 'm'), (0, 'm'), (8, 'M'), (7, 'm'), (5, 'm'), (8, 'M'), (10, 'M'), (7, 'M')]
+    B = [(8, 'M'), (3, 'M'), (10, 'M'), (5, 'm'), (0, 'm'), (8, 'M'), (5, 'm'), (7, 'M')]
+    chords = A + B
+    bars = len(chords)
+    mix = Mix(bars_to_sec(bpm, bars), tail=5.0)
+    pad_chords(mix, chords, tonic, bpm, S.strings, 54, 69, 0.2, voices=3, send=0.6, bright=5.0)
+    pad_chords(mix, chords, tonic, bpm, S.pad, 42, 50, 0.16, voices=2, pan_spread=0.0, send=0.4, bright=2.5)
+    arpeggio(mix, chords, tonic, bpm, S.pluck, 0.26, 54, [0, 3, 2, 4, 1, 3, 2, 5], 0.5, send=0.5,
+             delay=60 / bpm * 0.75, ring=2.0, tone=1.1)
+    bass_line(mix, chords, tonic, bpm, 0.45, 30, [(0, 2.5, False), (2.5, 1.5, True)], bite=4.0)
+    mel = [(73, 3), (71, 0.5), (69, 0.5), (68, 2), (66, 2), (69, 1.5), (71, 0.5), (73, 1), (76, 1), (78, 3), (76, 1),
+           (74, 2), (73, 1), (71, 1), (69, 1.5), (68, 0.5), (66, 2), (73, 1), (76, 1), (78, 2), (80, 1), (81, 1),
+           (80, 3), (76, 1)]
+    melody_line(mix, mel, 32, bpm, S.flute, 0.32, pan=0.15, send=0.55, delay=60 / bpm * 1.5)
+    melody_line(mix, [(m - 12 if m else None, l) for m, l in mel], 32, bpm, S.brass, 0.08, pan=-0.2, send=0.5,
+                legato=0.85, power=0.3)
+    kit = {'T': (lambda: S.taiko(0.9, 0.9), 0.45, 0.0, 0.4), 't': (lambda: S.taiko(1.4, 0.8), 0.25, 0.35, 0.4),
+           's': (S.shaker, 0.13, -0.35, 0.25)}
+    pat = {'T': 'o.......o.....x.', 't': '......x.......x.', 's': '..x...x...x...x.'}
+    drums(mix, bpm, bars, pat, kit, skip_bars=(0, 1))
+    for bar in (0, 8):
+        mix.add(S.reverse_swell(60 / bpm * 2), (bar * 4 - 2) * 60 / bpm if bar else 0.0, 0.0, 0.25, 0.4)
+    return S.master(mix.render(reverb_time=2.8, reverb_tone=4200), rms_db=-17.5)
+
+
+# ------------------------------------------------------------------ stage 5: forest of the first night (B minor, hushed)
+
+def forest():
+    bpm = 72.0
+    tonic = 47  # B2
+    A = [(0, 'm'), (10, 'M'), (8, 'M'), (7, 'm'), (0, 'm'), (5, 'm'), (8, 'M'), (7, 'M')]
+    B = [(5, 'm'), (8, 'M'), (3, 'M'), (10, 'M'), (5, 'm'), (0, 'm'), (1, 'M'), (7, 'M')]
+    chords = A + B
+    bars = len(chords)
+    mix = Mix(bars_to_sec(bpm, bars), tail=7.0)
+    pad_chords(mix, chords, tonic, bpm, S.choir, 54, 68, 0.2, voices=3, spread=14, send=0.75,
+               vowel=S.VOWEL_O, a=1.2, r=2.0)
+    pad_chords(mix, chords, tonic, bpm, S.pad, 40, 50, 0.2, voices=2, pan_spread=0.0, send=0.5, bright=2.0)
+    arpeggio(mix, chords, tonic, bpm, S.bell, 0.15, 66, [0, None, 2, None, 4, None, 3, 1], 0.5, send=0.7,
+             delay=60 / bpm, decay=1.4)
+    bass_line(mix, chords, tonic, bpm, 0.32, 35, [(0, 3.8, False)], inst=S.sub, fifths=False, send=0.05)
+    mel = [(74, 2), (73, 1), (71, 1), (69, 3), (66, 1), (71, 2), (74, 1), (76, 1), (78, 4), (79, 2), (78, 1), (76, 1),
+           (74, 2), (71, 2), (73, 2), (70, 1), (66, 1), (71, 4)]
+    melody_line(mix, mel, 32, bpm, S.flute, 0.26, pan=-0.15, send=0.7, delay=60 / bpm * 1.5)
+    melody_line(mix, [(m - 12 if m else None, l) for m, l in mel], 32, bpm, S.strings, 0.09, pan=0.25, send=0.6)
+    kit = {'r': (S.rim, 0.12, 0.3, 0.5), 'k': (lambda: S.taiko(0.7, 0.7), 0.3, 0.0, 0.5)}
+    drums(mix, bpm, bars, {'k': 'o...............', 'r': '..........x.....'}, kit, skip_bars=(0, 1, 2, 3))
+    return S.master(mix.render(reverb_time=4.0, reverb_tone=3500), rms_db=-19)
+
+
+# ------------------------------------------------------------------ stage 6: cradle of the sun (E major turning minor)
+
+def cradle():
+    bpm = 96.0
+    tonic = 52  # E3
+    A = [(0, 'M'), (9, 'm'), (5, 'M'), (7, 'M'), (0, 'M'), (4, 'm'), (5, 'M'), (7, 'M')]
+    B = [(9, 'm'), (5, 'M'), (0, 'M'), (7, 'M'), (5, 'm'), (0, 'M'), (2, 'M'), (7, 'M')]
+    chords = A + B
+    bars = len(chords)
+    mix = Mix(bars_to_sec(bpm, bars), tail=6.0)
+    pad_chords(mix, chords, tonic, bpm, S.choir, 59, 74, 0.22, voices=3, spread=10, send=0.7)
+    pad_chords(mix, chords, tonic, bpm, S.strings, 47, 59, 0.18, voices=2, pan_spread=0.2, send=0.45, bright=8.0)
+    arpeggio(mix, chords, tonic, bpm, S.harpsichord, 0.16, 64, [0, 2, 4, 2, 1, 3, 5, 3], 0.5, send=0.45,
+             delay=60 / bpm * 0.75)
+    arpeggio(mix, chords, tonic, bpm, S.bell, 0.12, 76, [0, None, None, 2, None, None, 1, None], 0.5, send=0.6,
+             decay=1.2)
+    bass_line(mix, chords, tonic, bpm, 0.42, 40, [(0, 1.5, False), (1.5, 0.5, False), (2, 2, True)], bite=5.0)
+    mel = [(80, 2), (83, 1), (85, 1), (83, 3), (80, 1), (81, 2), (80, 1), (78, 1), (76, 4), (81, 2), (85, 1), (88, 1),
+           (87, 3), (83, 1), (81, 1.5), (80, 0.5), (78, 1), (76, 1), (78, 4)]
+    melody_line(mix, mel, 32, bpm, lambda f, d, **k: S.ens(S.brass, f, d, voices=2, spread=6, power=0.7), 0.2,
+                pan=0.0, send=0.5, legato=0.95)
+    melody_line(mix, mel, 32, bpm, S.flute, 0.18, pan=0.2, send=0.55)
+    kit = {'T': (lambda: S.taiko(0.85, 1.0), 0.45, 0.0, 0.35), 's': (lambda: S.snare(0.8), 0.18, 0.15, 0.35),
+           'h': (lambda: S.hat(0.8), 0.1, -0.35, 0.15)}
+    pat = {'T': 'o.....x...o.....', 's': '....x.......x...', 'h': 'x.x.x.x.x.x.x.x.'}
+    drums(mix, bpm, bars, pat, kit, skip_bars=(0, 1, 2, 3))
+    for bar in (0, 8):
+        mix.add(S.crash(0.6), bar * 4 * 60 / bpm, 0.3, 0.3, 0.5)
+    return S.master(mix.render(reverb_time=3.0, reverb_tone=5500), rms_db=-17.5)
 
 
 # ------------------------------------------------------------------ hub: resting place (A minor, calm, no drums)

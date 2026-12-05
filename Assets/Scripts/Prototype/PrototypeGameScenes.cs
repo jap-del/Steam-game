@@ -57,6 +57,12 @@ namespace SteamGame.Prototype
                 case "2-6": return LightLordScene();
                 case Story.ClockKnight: return ClockKnightScene();
                 case "3-6": return ClockMasterScene();
+                case "4-3": return HunterScene();
+                case "4-6": return GiantScene();
+                case "5-3": return HungryScene();
+                case "5-6": return NightScene();
+                case "6-3": return FirstChildScene();
+                case "6-6": return LightSelfScene();
                 default: return null;
             }
         }
@@ -463,6 +469,204 @@ namespace SteamGame.Prototype
             Alongside(Tween(2f, t => _shadow.SetRise(1f + 0.12f * t)));
             yield return Narrate("해가 아주 조금 움직이고, 아이의 그림자가 아주 조금 길어진다.");
             yield return Wait(0.6f);
+            yield return SinkShadow();
+        }
+
+        // ---- 4~6스테이지 보스 처치 ----
+
+        /// <summary>4-3 노을 사냥꾼. 대본이 따로 없는 보스라 한마디와 늦은 손바닥만 있다.</summary>
+        private IEnumerator HunterScene()
+        {
+            yield return OpenBossScene();
+            yield return Say("노을 사냥꾼", "해가... 진다...");
+            yield return DissolveFallen(new Color(1f, 0.6f, 0.4f, 1f));
+            yield return RaiseShadow(-_child.Facing, true);
+            yield return PalmTouch(null);
+            yield return SinkShadow();
+        }
+
+        /// <summary>4-6 해를 붙드는 거인. 해가 지평선으로 미끄러지고, 아이의 그림자가 처음으로 길게 늘어진다.</summary>
+        private IEnumerator GiantScene()
+        {
+            yield return OpenBossScene();
+            yield return Say("해를 붙드는 거인", "무겁구나... 해라는 건.");
+            Alongside(DissolveFallen(new Color(1f, 0.55f, 0.25f, 1f)));
+
+            // 방 뒤의 지는 해가 지평선 아래로 미끄러지고, 하늘이 처음으로 붉어진다.
+            GameObject sunObject = GameObject.Find("SettingSun");
+            Transform sun = sunObject != null ? sunObject.transform : null;
+            SpriteRenderer sunRenderer = sunObject != null ? sunObject.GetComponent<SpriteRenderer>() : null;
+            Vector3 sunFrom = sun != null ? sun.position : Vector3.zero;
+            Color sunColor = sunRenderer != null ? sunRenderer.color : Color.clear;
+            Focus(_child.Feet + Vector2.up * 2.5f, 0.85f, 2f);
+            Sfx.Play(Sound.Rise, 0.5f);
+            Feel.Flash(new Color(1f, 0.4f, 0.2f, 1f), 0.3f, 2.4f);
+            yield return Tween(2.4f, t =>
+            {
+                if (sun != null) sun.position = sunFrom + Vector3.down * 5f * t * t;
+                if (sunRenderer != null) sunRenderer.color = Color.Lerp(sunColor, new Color(1f, 0.3f, 0.15f, 0.45f), t);
+            });
+            if (_camera != null) _camera.backgroundColor = new Color(0.22f, 0.07f, 0.06f, 1f);
+            _child.Play("lookup");
+            yield return Say(ChildName, "하늘이... 불타는 것 같아.");
+
+            yield return RaiseShadow(-_child.Facing, true);
+            yield return PalmTouch(null);
+            yield return SinkShadow();
+
+            // 누운 그림자가 해 반대쪽으로 협곡 끝까지 길게 늘어진다.
+            float sunX = sun != null ? sunFrom.x : _child.Feet.x + 10f;
+            int away = _child.Feet.x >= sunX ? 1 : -1;
+            Vector2 root = _child.Feet;
+            SpriteRenderer stretch = PrototypeArt.CreateBox("LongShadow", _sceneRoot.transform, root, new Vector2(0.6f, 0.28f), ShadowBlotColor, 9);
+            PixelSprites.Dress(stretch, "Blot", new Vector2(0.6f, 0.28f));
+            const float stretchLength = 9f;
+            Focus(root + new Vector2(away * stretchLength * 0.5f, 1.2f), 0.95f, 2f);
+            yield return Tween(1.6f, t =>
+            {
+                float length = Mathf.Lerp(0.6f, stretchLength, 1f - (1f - t) * (1f - t));
+                stretch.transform.position = new Vector3(root.x + away * length * 0.5f, root.y + 0.04f, 0f);
+                stretch.transform.localScale = new Vector3(length, 0.28f, 1f);
+                stretch.color = Ui.Alpha(ShadowBlotColor, 0.85f);
+            });
+            yield return Narrate("아이의 그림자가 협곡 끝까지 길게 늘어진다.");
+
+            // 아이가 웃으며 그림자 끝을 밟으려 뛰어간다.
+            _child.Play("joy");
+            yield return Wait(0.6f);
+            _child.WalkTo(root.x + away * (stretchLength - 1f), 6f, "run");
+            yield return Wait(1.4f);
+            yield return Tween(0.6f, t => stretch.color = Ui.Alpha(ShadowBlotColor, 0.85f * (1f - t)));
+        }
+
+        /// <summary>5-3 굶주린 그림자. 빼앗겼던 그림자가 아이 발밑으로 돌아오고, 아이가 그 그림자에 손을 얹는다.</summary>
+        private IEnumerator HungryScene()
+        {
+            yield return OpenBossScene();
+            yield return Say("굶주린 그림자", "나에게도... 주인이 있었는데...");
+            Vector2 from = FallenCenter() + Vector2.up * 0.8f;
+            yield return DissolveFallen(new Color(0.45f, 0.3f, 0.7f, 1f));
+
+            // 흩어진 어둠 가운데 아이의 그림자 몫이 아이 발밑으로 돌아온다.
+            for (int i = 0; i < 10; i++)
+            {
+                Vector2 velocity = new Vector2(Random.Range(-1.5f, 1.5f), Random.Range(1.5f, 3.5f));
+                CutsceneMote.Spawn(_sceneRoot.transform, from + Random.insideUnitCircle * 0.5f, velocity, 0.14f,
+                    new Color(0.55f, 0.3f, 0.9f, 1f), 1.6f, 12, 0f, _child.transform, Vector2.zero);
+            }
+            Sfx.Play(Sound.Swap, 0.6f);
+            yield return Wait(1.6f);
+
+            // 아이가 몸을 숙여 바닥의 그림자에 손을 얹는다.
+            Focus(_child.Feet + Vector2.up * 0.8f, 0.6f, 2.5f);
+            _child.Restart("bow");
+            yield return Wait(0.8f);
+            yield return Say(ChildName, "어디 가지 마.");
+            _child.Play("idle");
+            yield return Wait(0.3f);
+            yield return RaiseShadow(-_child.Facing, true);
+            yield return PalmTouch(null);
+            yield return SinkShadow();
+        }
+
+        /// <summary>5-6 끝나지 않는 밤. 아이의 몸에서 빛이 새어 나오고, 밤이 걷히지만 해는 뜨지 않는다.</summary>
+        private IEnumerator NightScene()
+        {
+            // 쓰러진 밤이 남긴 어둠. 장면 끝에 걷힌다.
+            SpriteRenderer dark = PrototypeArt.CreateBox("NightVeil", _sceneRoot.transform,
+                _player != null ? _player.Position : Vector2.zero, new Vector2(120f, 60f), new Color(0.01f, 0.01f, 0.05f, 0.7f), 3);
+            yield return OpenBossScene();
+            yield return Say("끝나지 않는 밤", "너는 왜... 빛나는 거지...");
+
+            // 아이의 몸에서 희미한 빛이 새어 나온다. 아이가 자기 손을 내려다본다.
+            Focus(_child.Feet + Vector2.up * 1f, 0.62f, 2.5f);
+            _child.Play("look");
+            Sfx.Play(Sound.Chime, 0.5f);
+            yield return Tween(1.2f, t => _child.SetFlash(new Color(1f, 0.9f, 0.6f, 0.5f * t)));
+            for (int i = 0; i < 10; i++)
+            {
+                Vector2 velocity = new Vector2(Random.Range(-0.6f, 0.6f), Random.Range(0.6f, 1.4f));
+                CutsceneMote.Spawn(_sceneRoot.transform, _child.Feet + new Vector2(Random.Range(-0.4f, 0.4f), Random.Range(0.3f, 1.5f)),
+                    velocity, 0.06f, new Color(1f, 0.92f, 0.65f, 1f), Random.Range(0.8f, 1.4f), 12);
+            }
+            yield return Wait(1f);
+
+            // 밤이 걷힌다.
+            Alongside(DissolveFallen(new Color(0.4f, 0.5f, 1f, 1f)));
+            Color veil = dark.color;
+            yield return Tween(2f, t =>
+            {
+                dark.color = Ui.Alpha(veil, veil.a * (1f - t));
+                _child.SetFlash(new Color(1f, 0.9f, 0.6f, 0.5f * (1f - t)));
+            });
+            yield return Narrate("밤이 걷힌다. 그러나 해는 뜨지 않는다. 먼 곳에서 무언가가 아이를 부른다.");
+            _child.Play("idle");
+            yield return RaiseShadow(-_child.Facing, true);
+            yield return PalmTouch(null);
+            yield return SinkShadow();
+        }
+
+        /// <summary>6-3 첫 번째 해의 아이. 천 년 전 빛을 내려놓지 못한 아이와, 그 아이를 기다린 그림자의 이야기.</summary>
+        private IEnumerator FirstChildScene()
+        {
+            yield return OpenBossScene();
+            yield return Say("첫 번째 해의 아이", "나에게도 그림자가 있었어. 끝까지 같이 가 줬지.");
+            yield return Say("첫 번째 해의 아이", "근데 난 빛을 놓지 못했어. 그래서 내 그림자는 천 년 동안 봉인 앞에서 날 기다렸어. 쉬지도, 잠들지도 못하고.");
+            yield return Narrate("아이는 성채에서 쓰러뜨린 봉인의 수호자를 떠올린다.");
+            yield return Say("첫 번째 해의 아이", "너는... 내려놓을 수 있겠니?");
+            yield return DissolveFallen(new Color(1f, 0.92f, 0.65f, 1f));
+            yield return RaiseShadow(-_child.Facing, true);
+            yield return PalmTouch(null);
+            yield return SinkShadow();
+        }
+
+        /// <summary>
+        /// 6-6 빛의 나. 쓰러진 자리에서 빛이 아이 모습으로 다시 서서, 말없이 손을 내민다.
+        /// 아이가 그 손을 잡고 해의 조각을 요람에 돌려놓는다. 그 뒤의 엔딩 연출은 아직 없다.
+        /// </summary>
+        private IEnumerator LightSelfScene()
+        {
+            yield return OpenBossScene();
+            Vector2 spot = FallenCenter();
+            yield return DissolveFallen(new Color(1f, 1f, 0.85f, 1f));
+
+            // 빛이 다시 아이 모습으로 선다. 아이 쪽으로 한 걸음 거리까지 다가와 말없이 손을 내민다.
+            int toward = _child.Feet.x >= spot.x ? 1 : -1;
+            var standAt = new Vector2(_child.Feet.x - toward * PalmDistance * 1.4f, _child.Feet.y);
+            if (Mathf.Abs(spot.x - _child.Feet.x) < PalmDistance * 1.4f) standAt = spot;
+            CutsceneActor light = CutsceneActor.Create("LightSelf", _sceneRoot.transform, "Player", spot, toward, 9);
+            light.SetTint(new Color(1f, 0.97f, 0.85f, 1f));
+            light.SetFlash(new Color(1f, 1f, 0.9f, 0.75f));
+            light.SetAlpha(0f);
+            Sfx.Play(Sound.Chime, 0.6f);
+            yield return Tween(1f, t => light.SetAlpha(t));
+            light.WalkTo(standAt.x, 1.4f);
+            Focus(Vector2.Lerp(_child.Feet, standAt, 0.5f) + Vector2.up * 0.8f, 0.6f, 2f);
+            yield return Wait(Mathf.Abs(standAt.x - spot.x) / 1.4f + 0.3f);
+            light.FaceTowards(_child.Feet.x);
+            _child.FaceTowards(light.Feet.x);
+            light.Restart("palm");
+            yield return Wait(1.2f);
+            yield return Narrate("빛의 나가 말없이 손을 내민다.");
+
+            // 아이가 그 손을 잡는다. 해의 조각이 요람으로 돌아간다.
+            _child.Restart("palm");
+            yield return Wait(0.5f);
+            var hands = new Vector2((_child.Feet.x + light.Feet.x) * 0.5f, _child.Feet.y + PalmHeight);
+            Sfx.Play(Sound.Palm);
+            Feel.Flash(new Color(1f, 0.95f, 0.8f, 1f), 0.6f, 1.6f);
+            BlastRing.Spawn(_sceneRoot.transform, hands, 2.5f, new Color(1f, 0.95f, 0.75f, 0.6f), true);
+            for (int i = 0; i < 24; i++)
+            {
+                var velocity = new Vector2(Random.Range(-1f, 1f), Random.Range(2f, 5f));
+                CutsceneMote.Spawn(_sceneRoot.transform, hands, velocity, Random.Range(0.06f, 0.12f), new Color(1f, 0.92f, 0.65f, 1f), Random.Range(1.2f, 2f), 12);
+            }
+            yield return Tween(1.6f, t => light.SetAlpha(1f - t));
+            Destroy(light.gameObject);
+            yield return Narrate("아이는 해의 조각을 요람에 돌려놓는다. 해가 제 길로 기울고, 십여 년 만에 진짜 저녁이 온다.");
+            if (_camera != null) _camera.backgroundColor = new Color(0.2f, 0.08f, 0.08f, 1f);
+            yield return RaiseShadow(-_child.Facing, true);
+            yield return PalmTouch(null);
             yield return SinkShadow();
         }
 

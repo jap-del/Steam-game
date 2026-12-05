@@ -42,6 +42,10 @@ namespace SteamGame.Prototype
         Palm,
         /// <summary>그림자가 땅에서 일어설 때.</summary>
         Rise,
+        /// <summary>분신을 고정하는 순간 분신에게서 퍼지는 그림자 파동.</summary>
+        Pulse,
+        /// <summary>새 보스들의 기믹에 쓰는 낮게 우는 소리(해, 밤, 빛).</summary>
+        Hum,
     }
 
     /// <summary>
@@ -246,6 +250,12 @@ namespace SteamGame.Prototype
                 case Sound.Rise:
                     // 땅에서 무언가 스르르 일어서는 낮은 바람 소리.
                     return Build(name, 0.75f, new[] { new Tone(90f, 240f, 0.22f, 2.5f) }, 0.35f, 0f, 0.15f, true);
+                case Sound.Pulse:
+                    // 낮게 둥 울리며 퍼지는 그림자 파동. 고정 소리 위에 겹친다.
+                    return Build(name, 0.45f, new[] { new Tone(130f, 55f, 0.55f, 6f), new Tone(392f, 196f, 0.16f, 9f, 0.02f, true) }, 0.45f, 10f, 0.2f, false);
+                case Sound.Hum:
+                    // 해나 밤이 차오르는 낮고 긴 울림.
+                    return Build(name, 1.2f, new[] { new Tone(110f, 147f, 0.3f, 1.5f), new Tone(220f, 294f, 0.14f, 1.8f), new Tone(55f, 73f, 0.2f, 1.5f, 0f, true) }, 0.25f, 0f, 0.2f, true);
                 default:
                     return null;
             }
