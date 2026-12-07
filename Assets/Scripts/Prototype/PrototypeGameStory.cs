@@ -348,6 +348,8 @@ namespace SteamGame.Prototype
 
         private static bool DialogueAdvancePressed()
         {
+            // 자동 테스트에서는 누르지 않아도 넘어간다.
+            if (SmokeHooks.AutoDialogue) return true;
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
             {

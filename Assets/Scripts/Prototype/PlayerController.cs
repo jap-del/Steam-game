@@ -298,6 +298,18 @@ namespace SteamGame.Prototype
             }
         }
 
+        /// <summary>자동 테스트용: 몸을 center로 옮기고 멈춘다.</summary>
+        public void SmokeTeleport(Vector2 center)
+        {
+            if (_body == null) return;
+            _body.position = center;
+            transform.position = new Vector3(center.x, center.y, 0f);
+            _body.linearVelocity = Vector2.zero;
+            _dashTimer = 0f;
+            _knockbackTimer = 0f;
+            _lastSafePosition = center;
+        }
+
         public void Heal(int amount)
         {
             _health = Mathf.Min(_stats.MaxHealth, _health + amount);
@@ -412,6 +424,21 @@ namespace SteamGame.Prototype
                 interactPressed |= gamepad.leftShoulder.wasPressedThisFrame;
                 anchorPressed |= gamepad.leftTrigger.wasPressedThisFrame;
                 downHeld |= gamepad.leftStick.ReadValue().y < -0.5f || gamepad.dpad.down.isPressed;
+            }
+
+            if (SmokeHooks.Bot != null)
+            {
+                // 자동 테스트: 봇이 누른 키를 쓴다.
+                BotInput bot = SmokeHooks.Bot(this);
+                move = bot.Move;
+                jumpPressed = bot.Jump;
+                jumpHeld = bot.JumpHeld;
+                attackPressed = bot.Attack;
+                swapPressed = bot.Swap;
+                dashPressed = bot.Dash;
+                interactPressed = bot.Interact;
+                anchorPressed = bot.Anchor;
+                downHeld = bot.Down;
             }
 
             _moveInput = Mathf.Clamp(move, -1f, 1f);
@@ -869,6 +896,7 @@ namespace SteamGame.Prototype
         {
             _health -= 1;
             _game.Feel.PlayerHurt();
+            SmokeHooks.TrySaveFromDeath(ref _health, _stats.MaxHealth);
             if (_health <= 0)
             {
                 _game.OnPlayerDied();
@@ -895,6 +923,7 @@ namespace SteamGame.Prototype
             if (!unavoidable && (_invulnerableTimer > 0f || _dashTimer > 0f)) return false;
 
             _health -= amount;
+            SmokeHooks.TrySaveFromDeath(ref _health, _stats.MaxHealth);
             _invulnerableTimer = InvulnerableTime;
             _knockbackTimer = 0.2f;
             _hurtPoseTimer = HurtPoseTime;
