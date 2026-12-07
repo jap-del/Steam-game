@@ -835,15 +835,13 @@ namespace SteamGame.Prototype
             if (_theme.Sunset)
             {
                 // 지는 해: 방 가운데 뒤로 낮게 걸리고, 지평선을 따라 노을빛이 번진다.
-                SpriteRenderer sun = GroundArt.Place("SettingSun", parent, GroundArt.Disc, new Vector2(width * 0.5f, GroundTop + 3.5f), SunsetColor, -19);
-                sun.transform.localScale = new Vector3(20f, 20f, 1f);
+                GroundArt.Orb("SettingSun", parent, new Vector2(width * 0.5f, GroundTop + 3.5f), 10f, SunsetColor, -19, 0.7f);
                 HazardArt.Create("SunsetHaze", parent, new Vector2(width * 0.5f, GroundTop + 2.5f), new Vector2(width + 40f, 6f), HazardArt.Soft, SunsetHazeColor, -18);
             }
             if (_theme.Forest)
             {
                 // 첫 밤의 하늘: 흐린 달과 별.
-                SpriteRenderer moon = GroundArt.Place("Moon", parent, GroundArt.Disc, new Vector2(width * 0.7f, GroundTop + 12f), MoonColor, -19);
-                moon.transform.localScale = new Vector3(6f, 6f, 1f);
+                GroundArt.Orb("Moon", parent, new Vector2(width * 0.7f, GroundTop + 12f), 3f, MoonColor, -19, 0.8f);
                 int stars = Mathf.RoundToInt(width * 0.9f);
                 for (int i = 0; i < stars; i++)
                 {
@@ -855,11 +853,10 @@ namespace SteamGame.Prototype
             }
             if (_theme.SunHalo)
             {
-                // 해의 요람: 방 뒤 높은 곳의 커다란 해와 그 둘레의 옅은 고리.
-                SpriteRenderer halo = GroundArt.Place("CradleHalo", parent, GroundArt.Disc, new Vector2(width * 0.5f, GroundTop + 11f), HaloColor, -19);
-                halo.transform.localScale = new Vector3(36f, 36f, 1f);
-                SpriteRenderer core = GroundArt.Place("CradleSun", parent, GroundArt.Disc, new Vector2(width * 0.5f, GroundTop + 11f), HazardArt.WithAlpha(HaloColor, 0.2f), -18);
-                core.transform.localScale = new Vector3(14f, 14f, 1f);
+                // 해의 요람: 방 뒤의 커다란 해와 그 둘레의 가는 고리. 화면 위의 글자 뒤를 덮지 않게 조금 낮게 건다.
+                var sunCenter = new Vector2(width * 0.5f, GroundTop + 7.5f);
+                GroundArt.Orb("CradleSun", parent, sunCenter, 8f, HazardArt.WithAlpha(HaloColor, 0.2f), -19, 0.6f);
+                GroundArt.Orb("CradleHalo", parent, sunCenter, 14f, HaloColor, -19, 1f, 0.25f);
             }
         }
 

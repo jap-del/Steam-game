@@ -372,6 +372,16 @@ namespace SteamGame.Prototype
             return gamepad != null && (gamepad.startButton.wasPressedThisFrame || gamepad.buttonEast.wasPressedThisFrame);
         }
 
+        /// <summary>
+        /// 지금 줄의 보이는 앞부분. 다 쓴 줄을 띄어쓰기에서 먼저 나눠 두고 앞부분을 잘라서, 써지는 동안 낱말이 다음 줄로 튀지 않는다.
+        /// 줄을 나눠도 글자 수는 같다(나누는 띄어쓰기 하나가 줄바꿈 하나가 된다).
+        /// </summary>
+        private string VisibleLine(GUIStyle style, float width, int shown)
+        {
+            string full = Ui.WrapWords(_lineText, style, width);
+            return full.Substring(0, Mathf.Clamp(shown, 0, full.Length));
+        }
+
         /// <summary>지금 줄에서 보이는 글자 수.</summary>
         private int LineVisibleChars()
         {
@@ -533,7 +543,6 @@ namespace SteamGame.Prototype
             if (_lineAt < now - 100f) appear = 1f;
             int shown = LineVisibleChars();
             bool complete = shown >= _lineText.Length;
-            string text = _lineText.Substring(0, shown);
             bool narration = string.IsNullOrEmpty(_lineSpeaker);
 
             float width = Mathf.Round(Mathf.Min(Screen.width - Ui.U(40f), Ui.U(560f)));
@@ -546,7 +555,8 @@ namespace SteamGame.Prototype
             {
                 // 장면 설명: 이름 없이 가운데에, 조금 흐린 글자로.
                 var inner = new Rect(panel.x + pad, panel.y + Ui.U(8f), panel.width - pad * 2f, panel.height - Ui.U(16f));
-                Ui.Label(inner, text, Ui.Style(11f, false, TextAnchor.MiddleCenter, true), Ui.Alpha(Ui.TextDim, appear), 1f);
+                GUIStyle style = Ui.Style(11f, false, TextAnchor.MiddleCenter, true);
+                Ui.Label(inner, VisibleLine(style, inner.width, shown), style, Ui.Alpha(Ui.TextDim, appear), 1f);
             }
             else
             {
@@ -559,7 +569,8 @@ namespace SteamGame.Prototype
                 Ui.Label(new Rect(namePill.x + Ui.U(8f), namePill.y, namePill.width - Ui.U(8f), namePill.height), _lineSpeaker, nameStyle, nameColor, 0f);
 
                 var inner = new Rect(panel.x + pad, panel.y + Ui.U(18f), panel.width - pad * 2f, panel.height - Ui.U(26f));
-                Ui.Label(inner, text, Ui.Style(12f, false, TextAnchor.UpperLeft, true), Ui.Alpha(Ui.TextColor, appear), 1f);
+                GUIStyle style = Ui.Style(12f, false, TextAnchor.UpperLeft, true);
+                Ui.Label(inner, VisibleLine(style, inner.width, shown), style, Ui.Alpha(Ui.TextColor, appear), 1f);
             }
 
             // 다 써지면 오른쪽 아래에 다음 표시가 깜빡인다.

@@ -296,6 +296,14 @@ Esc(컨트롤러는 Start)를 누르면 게임이 멈추고 일시 정지 메뉴
 
 보스 체력(보통 난이도): 성채의 문지기 320, 봉인의 수호자 520, 쌍둥이 수문장 각각 280, 백광의 군주 1000, 태엽 기사 700, 시계탑의 주인 1500, 노을 사냥꾼 900, 해를 붙드는 거인 1700, 굶주린 그림자 1100, 끝나지 않는 밤 1700, 첫 번째 해의 아이 1200, 빛의 나 1900. 스테이지 끝 보스(봉인의 수호자, 백광의 군주, 시계탑의 주인과 4~6스테이지 보스)의 몸에 부딪히거나 지뢰에 맞으면 체력을 2 잃는다. 체력은 `PrototypeGame.cs`의 `HealthFor`, 공격 빠르기는 `EnemyBoss.cs`의 `WindupFor`와 `BossCooldown`에서 바꾼다.
 
+### 자동 테스트
+
+봇이 게임을 처음부터 끝까지 한 번 돌려 보는 테스트가 있습니다(`Assets/Scripts/Prototype/SmokeRunner.cs`, `Assets/Editor/SmokeTest.cs`). 메인 화면과 메뉴, 새 게임 도입 장면, 1-1부터 6-6까지 모든 방(전투방은 봇이 싸우고, 보스방은 봇이 싸운 뒤 체력을 단계마다 깎아 모든 단계와 기믹을 거치고 쓰러뜨려 컷신까지 봄), 상점 구매, 제단, 퍼즐, 한 판 클리어, 쓰러졌을 때 그림자 닻과 거점으로 돌아가기, 저장 후 이어하기를 시험합니다. 그동안 나온 오류, 예외, 실패한 확인을 적고 화면을 캡처합니다.
+
+- 저장을 지우고 시작하므로 **복사본 프로젝트에서만** 돕니다. 복사본의 Player Settings > Product Name에 `SmokeTest`가 들어 있어야 합니다.
+- 복사본을 열고 메뉴 Tools > Smoke Test를 누르거나, 명령줄에서 `Unity -projectPath 복사본 -executeMethod SteamGame.Tests.SmokeTest.Run -logFile 복사본/smoke.log`로 돌립니다(15분쯤, 끝나면 에디터가 꺼짐).
+- 결과는 복사본의 `SmokeResults/report.txt`와 `SmokeResults/shots/`에 남습니다.
+
 ## 개발 환경
 
 Unity 프로젝트는 이 저장소의 최상위 폴더에 둡니다. `Assets/`, `Packages/`, `ProjectSettings/` 폴더가 저장소 루트에 바로 오도록 만들어 주세요.

@@ -55,7 +55,7 @@ namespace SteamGame.Prototype
         /// <summary>떠오르는 공격 이름. 붉은 알약 모양 판에 담겨 튀어나온다.</summary>
         public void ShowCallout(Vector2 position, string text, Color color)
         {
-            _popups.Add(new Popup { Position = position, Text = text, Color = color, Age = 0f, Life = CalloutLifetime, Callout = true });
+            _popups.Add(new Popup { Position = FreePopupSpot(position, true), Text = text, Color = color, Age = 0f, Life = CalloutLifetime, Callout = true });
         }
 
         private void OnGUI()
@@ -595,13 +595,27 @@ namespace SteamGame.Prototype
                 float alpha = t < 0.65f ? 1f : 1f - (t - 0.65f) / 0.35f;
                 float pop = 1f + 0.4f * (1f - Mathf.Clamp01(popup.Age / 0.12f));
 
+                GUIStyle style = Ui.Style(11f, true, TextAnchor.MiddleCenter);
+                // 화면 가장자리에서 글자가 잘리지 않게 안으로 들인다.
+                gui.x = KeepOnScreen(gui.x, Ui.Measure(popup.Text, style).x * pop);
                 Matrix4x4 previous = GUI.matrix;
                 if (pop > 1.001f) GUIUtility.ScaleAroundPivot(new Vector2(pop, pop), gui);
-                GUIStyle style = Ui.Style(11f, true, TextAnchor.MiddleCenter);
                 var rect = new Rect(gui.x - Ui.U(200f), gui.y - Ui.U(12f), Ui.U(400f), Ui.U(24f));
                 Ui.Label(rect, popup.Text, style, Ui.Alpha(popup.Color, alpha));
                 GUI.matrix = previous;
             }
+        }
+
+        /// <summary>
+        /// 너비 width인 것의 가운데 x를 화면 안에 들어오게 옮긴다. 화면 밖으로 완전히 나간 것(가리키는 곳이 멀리 있는 것)은
+        /// 끌어오지 않고 그대로 둔다.
+        /// </summary>
+        private static float KeepOnScreen(float centerX, float width)
+        {
+            float half = width * 0.5f;
+            if (centerX < -half || centerX > Screen.width + half) return centerX;
+            if (width >= Screen.width) return Screen.width * 0.5f;
+            return Mathf.Clamp(centerX, half, Screen.width - half);
         }
 
         /// <summary>보스와 적의 공격 이름. 붉은 판이 튀어나와 잠깐 머문다.</summary>
@@ -617,6 +631,7 @@ namespace SteamGame.Prototype
             float bang = Ui.U(12f);
             float width = size.x + bang + Ui.U(16f);
             float height = Ui.U(19f);
+            gui.x = KeepOnScreen(gui.x, (width + Ui.U(16f)) * pop);
             var rect = new Rect(Mathf.Round(gui.x - width * 0.5f), Mathf.Round(gui.y - height * 0.5f), Mathf.Round(width), Mathf.Round(height));
 
             Matrix4x4 previous = GUI.matrix;
@@ -644,13 +659,16 @@ namespace SteamGame.Prototype
             float subWidth = subSize.x + (iconSize.x > 0f ? iconSize.x + Ui.U(4f) : 0f);
             float width = Mathf.Max(titleSize.x, subWidth) + Ui.U(16f);
             float height = Ui.U(8f) + titleSize.y + (subSize.y > 0f ? subSize.y + Ui.U(2f) : 0f);
-            var rect = new Rect(Mathf.Round(gui.x - width * 0.5f), Mathf.Round(gui.y - height), Mathf.Round(width), Mathf.Round(height));
+            // 가리키는 곳이 화면 가장자리에 걸쳐 있으면 판이 잘리지 않게 안으로 들인다. 꼬리는 가리키는 곳에 남긴다.
+            float centerX = KeepOnScreen(gui.x, width + Ui.U(16f));
+            var rect = new Rect(Mathf.Round(centerX - width * 0.5f), Mathf.Round(gui.y - height), Mathf.Round(width), Mathf.Round(height));
 
             if (highlight) Ui.Glow(Grow(rect, Ui.U(8f)), Ui.Alpha(Ui.Accent, 0.3f * alpha));
             Ui.Panel(rect, alpha * 0.95f, highlight ? Ui.Alpha(Ui.Accent, 0.9f) : (Color?)null);
-            // 판 아래 가운데에 작은 꼬리를 달아 무엇의 이름표인지 가리킨다.
+            // 판 아래에 작은 꼬리를 달아 무엇의 이름표인지 가리킨다.
             float tail = Ui.U(3f);
-            Ui.Fill(new Rect(rect.center.x - tail, rect.yMax, tail * 2f, tail), Ui.Alpha(Ui.PanelFill, alpha));
+            float tailX = Mathf.Clamp(gui.x, rect.x + tail * 2f, rect.xMax - tail * 2f);
+            Ui.Fill(new Rect(tailX - tail, rect.yMax, tail * 2f, tail), Ui.Alpha(Ui.PanelFill, alpha));
 
             Ui.Label(new Rect(rect.x, rect.y + Ui.U(4f), rect.width, titleSize.y), title, titleStyle, Ui.Alpha(Ui.TextColor, alpha));
             if (subSize.y > 0f)
@@ -675,7 +693,8 @@ namespace SteamGame.Prototype
             float textHeight = string.IsNullOrEmpty(description) ? 0f : Ui.WrappedHeight(description, wrap, width - Ui.U(16f));
             float keyHeight = Ui.U(13f);
             float height = Ui.U(10f) + textHeight + (textHeight > 0f ? Ui.U(6f) : 0f) + keyHeight;
-            var rect = new Rect(Mathf.Round(anchor.center.x - width * 0.5f), Mathf.Round(anchor.y - Ui.U(8f) - height), Mathf.Round(width), Mathf.Round(height));
+            float centerX = KeepOnScreen(anchor.center.x, width + Ui.U(16f));
+            var rect = new Rect(Mathf.Round(centerX - width * 0.5f), Mathf.Round(anchor.y - Ui.U(8f) - height), Mathf.Round(width), Mathf.Round(height));
             Ui.Panel(rect, 1f, Ui.Alpha(Ui.Good, 0.5f));
             if (textHeight > 0f) Ui.Label(new Rect(rect.x + Ui.U(8f), rect.y + Ui.U(5f), rect.width - Ui.U(16f), textHeight), description, wrap, Ui.TextColor);
 

@@ -7,7 +7,7 @@ namespace SteamGame.Prototype
     ///   MossDrip: 윗면의 이끼가 모서리에서 옆면으로 흘러내린 모양. 오른쪽 모서리 기준이고, 왼쪽은 뒤집어 쓴다.
     ///   Tuft: 벽 밑동에 돋아 벽을 타고 오르는 풀포기.
     ///   Fade: 아래가 진하고 위로 갈수록 사라지는 띠. 블록이 땅에 닿은 곳의 그늘에 쓴다.
-    ///   Disc: 가장자리가 계단처럼 깎인 둥근 판. 배경의 해, 달, 나무 잎에 쓴다.
+    ///   Disc: 가장자리가 계단처럼 깎인 둥근 판. 나무 잎에 쓴다. 하늘의 해와 달은 크게 걸어도 깨지지 않는 Orb를 쓴다.
     /// 이끼와 풀은 회색으로 그려 두고 지역의 이끼 색을 곱해 쓴다(Cap 타일과 같은 방식).
     /// </summary>
     public static class GroundArt
@@ -117,6 +117,59 @@ namespace SteamGame.Prototype
             Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, width, height), pivot, PixelsPerUnit);
             sprite.name = name;
             return sprite;
+        }
+
+        private static readonly System.Collections.Generic.Dictionary<string, Sprite> Orbs = new System.Collections.Generic.Dictionary<string, Sprite>();
+
+        /// <summary>
+        /// 하늘의 해, 달, 햇무리. 지름 diameter유닛을 1/8유닛 칸으로 그린 둥근 판이라, 크게 걸어도 가장자리가 큰 계단으로 깨지지 않는다.
+        /// core는 지름 중 진한 가운데의 비율이다. 그 밖은 세 겹의 띠로 점점 옅어진다(1이면 띠 없이 꽉 찬 판).
+        /// ring이 0보다 크면 판 대신 그 두께(유닛)의 가는 고리만 그린다.
+        /// </summary>
+        public static SpriteRenderer Orb(string name, Transform parent, Vector2 center, float diameter, Color color, int sortingOrder, float core = 1f, float ring = 0f)
+        {
+            int px = Mathf.Clamp(Mathf.RoundToInt(diameter * 8f), 8, 256);
+            int ringPx = ring > 0f ? Mathf.Max(1, Mathf.RoundToInt(ring * px / diameter)) : 0;
+            string key = px + "/" + Mathf.RoundToInt(core * 100f) + "/" + ringPx;
+            Sprite sprite;
+            if (!Orbs.TryGetValue(key, out sprite) || sprite == null)
+            {
+                float radius = px * 0.5f;
+                float coreRadius = radius * Mathf.Clamp01(core);
+                var texture = new Texture2D(px, px, TextureFormat.RGBA32, false);
+                texture.filterMode = FilterMode.Point;
+                texture.wrapMode = TextureWrapMode.Clamp;
+                for (int y = 0; y < px; y++)
+                {
+                    for (int x = 0; x < px; x++)
+                    {
+                        float dx = x + 0.5f - radius;
+                        float dy = y + 0.5f - radius;
+                        float d = Mathf.Sqrt(dx * dx + dy * dy);
+                        float alpha = 0f;
+                        if (ringPx > 0)
+                        {
+                            alpha = d <= radius && d > radius - ringPx ? 1f : 0f;
+                        }
+                        else if (d <= coreRadius)
+                        {
+                            alpha = 1f;
+                        }
+                        else if (d <= radius)
+                        {
+                            // 바깥 띠 셋: 진한 쪽부터 0.55, 0.3, 0.14.
+                            float t = (d - coreRadius) / Mathf.Max(0.001f, radius - coreRadius);
+                            alpha = t < 0.34f ? 0.55f : (t < 0.67f ? 0.3f : 0.14f);
+                        }
+                        texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                    }
+                }
+                texture.Apply();
+                sprite = Sprite.Create(texture, new Rect(0f, 0f, px, px), new Vector2(0.5f, 0.5f), px / diameter);
+                sprite.name = "SkyOrb" + key;
+                Orbs[key] = sprite;
+            }
+            return Place(name, parent, sprite, center, color, sortingOrder);
         }
 
         /// <summary>그림 하나를 놓는다. flip이면 좌우를 뒤집는다. 크기는 그림 그대로(32픽셀이 1유닛)다.</summary>

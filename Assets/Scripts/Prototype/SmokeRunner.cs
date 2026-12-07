@@ -195,12 +195,14 @@ namespace SteamGame.Prototype
             if (!condition) Fail(message);
         }
 
-        private void Shot(string label)
+        /// <summary>화면을 캡처한다. 캡처가 실제로 찍힐 때까지 몇 프레임 기다려, 바로 뒤의 순간이동이 찍히지 않게 한다.</summary>
+        private IEnumerator Shot(string label)
         {
-            if (Application.isBatchMode || _shotCount >= MaxShots) return;
+            if (Application.isBatchMode || _shotCount >= MaxShots) yield break;
             _shotCount++;
             string safe = label.Replace(' ', '_').Replace('/', '_').Replace(':', '_');
             ScreenCapture.CaptureScreenshot(Path.Combine(_shotDir, _shotCount.ToString("00") + "_" + safe + ".png"));
+            yield return Frames(3);
         }
 
         // ---- 진행 ----
@@ -551,7 +553,7 @@ namespace SteamGame.Prototype
             Check(_waitOk, "Title screen did not appear.");
             CheckArt();
             yield return Real(1f);
-            Shot("title");
+            yield return Shot("title");
         }
 
         /// <summary>보스 그림과 음악 파일이 모두 있는지.</summary>
@@ -582,15 +584,15 @@ namespace SteamGame.Prototype
             _botGoal = _game.SmokeLayout.PlayerSpawn + Vector2.right * 4f;
             yield return Game(2f, 6f);
             _botGoal = null;
-            Shot("hub1");
+            yield return Shot("hub1");
 
             _game.SmokeOpenPauseMenu();
             yield return Real(0.6f);
             Check(_game.SmokeMenuOpen, "Pause menu did not open.");
-            Shot("pause");
+            yield return Shot("pause");
             _game.SmokeOpenKeyMenu();
             yield return Real(0.6f);
-            Shot("keys");
+            yield return Shot("keys");
             _game.SmokeCloseMenu();
             yield return Frames(3);
             Check(!_game.SmokeMenuOpen, "Pause menu did not close.");
@@ -604,7 +606,7 @@ namespace SteamGame.Prototype
             if (_game.SmokeSceneRunning)
             {
                 yield return Real(2.5f);
-                Shot("intro-scene");
+                yield return Shot("intro-scene");
                 yield return Until(() => !_game.SmokeSceneRunning, 150f);
                 if (!_waitOk)
                 {
@@ -635,9 +637,13 @@ namespace SteamGame.Prototype
             _current.Name = _where;
             int objectsAtStart = _game.SmokeRoomObjectCount();
 
-            if (_game.SmokeBosses.Count > 0)
+            bool bossRoom = _game.SmokeBosses.Count > 0;
+            if (bossRoom)
             {
                 Check(_game.SmokeIntroActive, "Boss intro did not start.");
+                // 보스 이름이 뜬 순간을 찍는다.
+                yield return Real(2.1f);
+                yield return Shot(stage + "-" + room + "_intro");
                 yield return Until(() => !_game.SmokeIntroActive, 10f);
                 Check(_waitOk, "Boss intro did not end within 10s.");
             }
@@ -647,7 +653,7 @@ namespace SteamGame.Prototype
 
             yield return Game(1.5f, 6f);
             CheckSanity(layout, "after 1.5s");
-            Shot(stage + "-" + room + "_" + type);
+            if (!bossRoom) yield return Shot(stage + "-" + room + "_" + type);
 
             switch (type)
             {
@@ -751,7 +757,7 @@ namespace SteamGame.Prototype
                 yield return Frames(2);
                 Check(_game.SmokeSoldCount == sold + 1, "Could not buy shop item " + i + ".");
             }
-            Shot("shop-bought");
+            yield return Shot("shop-bought");
         }
 
         private IEnumerator PuzzleRoom()
@@ -768,7 +774,7 @@ namespace SteamGame.Prototype
             player.SmokeTeleport(_game.SmokePlateFeet(0) + lift);
             yield return Until(() => _game.SmokePuzzleSolved, 4f);
             Check(_waitOk, "Puzzle was not solved by standing on one plate while the shadow stood on the other.");
-            Shot("puzzle");
+            yield return Shot("puzzle");
         }
 
         private IEnumerator HubRoom(int stage)
@@ -786,7 +792,7 @@ namespace SteamGame.Prototype
                 if (_game.SmokeChoicesOpen)
                 {
                     yield return Real(0.5f);
-                    Shot("altar-" + stage);
+                    yield return Shot("altar-" + stage);
                     _game.SmokeChoose(0);
                     yield return Frames(2);
                     Check(_game.SmokeAltarUsed && !_game.SmokeChoicesOpen, "Choosing an altar upgrade did not work.");
@@ -810,7 +816,7 @@ namespace SteamGame.Prototype
             float health = 0f;
             for (int i = 0; i < bosses.Count; i++) if (bosses[i] != null) health += bosses[i].HealthRatio;
             Note(names + " health after 16s of bot fighting: " + Mathf.RoundToInt(100f * health / bosses.Count) + "%");
-            Shot(stage + "-" + room + "_fight");
+            yield return Shot(stage + "-" + room + "_fight");
 
             // 체력을 단계마다 깎아 모든 단계와 기믹을 거친다.
             float[] steps = { 0.8f, 0.62f, 0.45f, 0.3f, 0.15f, 0.05f };
@@ -822,7 +828,7 @@ namespace SteamGame.Prototype
                 }
                 yield return Game(5f, 15f);
                 CheckSanity(_game.SmokeLayout, "at " + Mathf.RoundToInt(steps[s] * 100f) + "% health");
-                if (s == 3) Shot(stage + "-" + room + "_late");
+                if (s == 3) yield return Shot(stage + "-" + room + "_late");
             }
             _botFight = false;
 
@@ -860,7 +866,7 @@ namespace SteamGame.Prototype
             }
             string id = _game.SmokeSceneId;
             yield return Real(2.5f);
-            Shot("scene-" + id);
+            yield return Shot("scene-" + id);
             yield return Until(() => !_game.SmokeSceneRunning, 150f);
             if (!_waitOk)
             {
@@ -901,7 +907,7 @@ namespace SteamGame.Prototype
             if (_game.SmokeRunCleared)
             {
                 yield return Real(1.5f);
-                Shot("run-clear");
+                yield return Shot("run-clear");
             }
             _game.SmokeRestart();
             yield return Until(() => !_game.SmokeRunCleared && _game.SmokeStage == 1 && _game.SmokeRoom == 0, 5f);
@@ -922,7 +928,7 @@ namespace SteamGame.Prototype
             yield return Until(() => _game.SmokeStage == 4 && _game.SmokeRoom == 1 && _game.Player != null && _game.Player.Health > 0, 6f);
             Check(_waitOk, "Dying in 4-2 did not return to the anchor at 4-1 (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");
             yield return Real(1f);
-            Shot("back-at-anchor");
+            yield return Shot("back-at-anchor");
         }
 
         private IEnumerator EarlyDeathStep()
@@ -955,7 +961,7 @@ namespace SteamGame.Prototype
             Check(RunSave.Load() != null, "Entering 2-4 did not save the run.");
             _game.SmokeShowTitle();
             yield return Real(0.8f);
-            Shot("title-with-continue");
+            yield return Shot("title-with-continue");
             Check(_game.SmokeContinueFromTitle(), "Title has no Continue item although a run is saved.");
             yield return Frames(3);
             Check(!_game.SmokeMenuOpen && _game.SmokeStage == 2 && _game.SmokeRoom == 4, "Continue did not bring back 2-4 (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");

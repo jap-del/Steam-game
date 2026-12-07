@@ -32,6 +32,9 @@ namespace SteamGame.Prototype
         private static readonly Dictionary<int, GUIStyle> Styles = new Dictionary<int, GUIStyle>();
         private static readonly Dictionary<string, Texture2D> Icons = new Dictionary<string, Texture2D>();
         private static readonly GUIContent Content = new GUIContent();
+        /// <summary>띄어쓰기에서 줄을 나눈 글자. 같은 글자, 크기, 너비면 다시 계산하지 않는다.</summary>
+        private static readonly Dictionary<string, string> Wrapped = new Dictionary<string, string>();
+        private static readonly System.Text.StringBuilder WrapBuilder = new System.Text.StringBuilder();
         private static Font _regular;
         private static Font _bold;
         private static bool _fontsTried;
@@ -53,6 +56,7 @@ namespace SteamGame.Prototype
         {
             Styles.Clear();
             Icons.Clear();
+            Wrapped.Clear();
             _regular = null;
             _bold = null;
             _fontsTried = false;
@@ -138,14 +142,58 @@ namespace SteamGame.Prototype
 
         public static float WrappedHeight(string text, GUIStyle style, float width)
         {
-            Content.text = text;
+            Content.text = style.wordWrap ? WrapWords(text, style, width) : text;
             return style.CalcHeight(Content, width);
+        }
+
+        /// <summary>
+        /// 줄바꿈을 띄어쓰기에서만 하도록 미리 줄을 나눈다. 유니티는 한글을 글자 사이에서도 끊어 "분 / 신"처럼 낱말이 갈라진다.
+        /// 한 낱말이 너비보다 길 때만 그 낱말 안에서 끊긴다.
+        /// </summary>
+        public static string WrapWords(string text, GUIStyle style, float width)
+        {
+            if (string.IsNullOrEmpty(text) || width <= 0f || text.IndexOf(' ') < 0) return text;
+            string key = style.fontSize + "|" + (style.font != null ? style.font.name : "") + "|" + Mathf.RoundToInt(width) + "|" + text;
+            string result;
+            if (Wrapped.TryGetValue(key, out result)) return result;
+
+            // 유니티가 다시 끊지 않도록 조금 좁게 잰다.
+            float limit = width - 2f;
+            bool wrap = style.wordWrap;
+            style.wordWrap = false;
+            WrapBuilder.Length = 0;
+            string[] paragraphs = text.Split('\n');
+            for (int p = 0; p < paragraphs.Length; p++)
+            {
+                if (p > 0) WrapBuilder.Append('\n');
+                string[] words = paragraphs[p].Split(' ');
+                string line = "";
+                for (int i = 0; i < words.Length; i++)
+                {
+                    string candidate = line.Length == 0 ? words[i] : line + " " + words[i];
+                    Content.text = candidate;
+                    if (line.Length == 0 || style.CalcSize(Content).x <= limit)
+                    {
+                        line = candidate;
+                        continue;
+                    }
+                    WrapBuilder.Append(line).Append('\n');
+                    line = words[i];
+                }
+                WrapBuilder.Append(line);
+            }
+            style.wordWrap = wrap;
+            result = WrapBuilder.ToString();
+            if (Wrapped.Count > 512) Wrapped.Clear();
+            Wrapped[key] = result;
+            return result;
         }
 
         /// <summary>외곽선을 두른 글자. 밝은 배경 위에서도 읽힌다. outline이 0이면 외곽선 없이 그린다.</summary>
         public static void Label(Rect rect, string text, GUIStyle style, Color color, float outline = 1f)
         {
             if (string.IsNullOrEmpty(text) || color.a <= 0.01f) return;
+            if (style.wordWrap) text = WrapWords(text, style, rect.width);
             Color previous = GUI.color;
             if (outline > 0f)
             {
@@ -259,6 +307,8 @@ namespace SteamGame.Prototype
         public static float Keycap(float x, float y, string key, float height, float alpha = 1f, bool lit = false)
         {
             GUIStyle style = Style(9f, true, TextAnchor.MiddleCenter);
+            // 작은 화면에서는 글자가 더 작아지지 않으므로(가장 작은 글자 크기) 키 모양을 글자에 맞춰 키운다.
+            height = Mathf.Max(height, style.fontSize + 3f);
             float width = Mathf.Max(height, Measure(key, style).x + U(7f));
             var rect = new Rect(Mathf.Round(x), Mathf.Round(y), Mathf.Round(width), Mathf.Round(height));
             float radius = U(3f);

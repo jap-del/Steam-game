@@ -32,6 +32,9 @@ namespace SteamGame.Prototype
         public const int FinalStage = 6;
 
         private const float PopupLifetime = 0.8f;
+        /// <summary>떠오르는 글자 한 줄의 높이(유닛)와, 막 떠서 그 자리를 차지하는 시간.</summary>
+        private const float PopupLineHeight = 0.6f;
+        private const float PopupMergeAge = 0.35f;
         private const int HealOnStageClear = 2;
         private const int PuzzleRewardGold = 30;
         private const int HealPrice = 15;
@@ -1521,7 +1524,45 @@ namespace SteamGame.Prototype
 
         public void ShowPopup(Vector2 position, string text, Color color)
         {
-            _popups.Add(new Popup { Position = position, Text = text, Color = color, Age = 0f, Life = PopupLifetime });
+            // 같은 자리에 같은 글자가 방금 떴으면(나와 분신이 함께 쳐서 "보호막"이 두 번 뜨는 것처럼) 겹쳐 쌓지 않고 다시 띄운다.
+            for (int i = 0; i < _popups.Count; i++)
+            {
+                Popup other = _popups[i];
+                if (other.Callout || other.Text != text || other.Age > PopupMergeAge) continue;
+                if (Mathf.Abs(other.Position.x - position.x) > 1.5f || Mathf.Abs(other.Position.y - position.y) > 1.5f) continue;
+                other.Position = position;
+                other.Color = color;
+                other.Age = 0f;
+                _popups[i] = other;
+                return;
+            }
+            _popups.Add(new Popup { Position = FreePopupSpot(position, false), Text = text, Color = color, Age = 0f, Life = PopupLifetime });
+        }
+
+        /// <summary>
+        /// 방금 뜬 다른 글자와 겹치지 않는 자리. 겹치면 그 글자 위로 한 줄씩 올린다.
+        /// 공격 이름 판은 떠 있는 동안 내내 자리를 차지하고, 보통 글자는 막 떠서 아직 많이 오르지 않은 동안만 차지한다.
+        /// </summary>
+        private Vector2 FreePopupSpot(Vector2 position, bool callout)
+        {
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                bool moved = false;
+                for (int i = 0; i < _popups.Count; i++)
+                {
+                    Popup other = _popups[i];
+                    if (!other.Callout && other.Age > PopupMergeAge) continue;
+                    float life = other.Life > 0f ? other.Life : PopupLifetime;
+                    float t = Mathf.Clamp01(other.Age / life);
+                    float y = other.Position.y + (other.Callout ? t * 0.35f : (1f - (1f - t) * (1f - t)) * 0.9f);
+                    float reach = other.Callout || callout ? 2.2f : 1.4f;
+                    if (Mathf.Abs(other.Position.x - position.x) >= reach || Mathf.Abs(y - position.y) >= PopupLineHeight) continue;
+                    position.y = y + PopupLineHeight;
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return position;
         }
 
         /// <summary>
