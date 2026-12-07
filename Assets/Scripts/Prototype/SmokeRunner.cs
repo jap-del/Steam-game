@@ -69,6 +69,9 @@ namespace SteamGame.Prototype
         private StepStats _current;
         private string _where = "boot";
         private bool _finished;
+        /// <summary>준비를 마쳤는지. 스크립트가 다시 불러와지면(도메인 리로드) false로 돌아가 진행 상태가 사라진 것을 안다.</summary>
+        private bool _prepared;
+        private bool _reloadLocked;
         private float _speed = 2f;
         private bool _exitWhenDone;
         private int _exitCode;
@@ -103,8 +106,14 @@ namespace SteamGame.Prototype
 
         private void Prepare()
         {
+            _prepared = true;
             Application.runInBackground = true;
             Application.logMessageReceived += OnLog;
+#if UNITY_EDITOR
+            // 테스트 도중에 스크립트를 다시 불러오면 진행 상태가 모두 사라진다. 끝날 때까지 막아 둔다.
+            UnityEditor.EditorApplication.LockReloadAssemblies();
+            _reloadLocked = true;
+#endif
             _startedAt = Time.realtimeSinceStartup;
             _outDir = Path.Combine(Path.GetDirectoryName(Application.dataPath) ?? ".", "SmokeResults");
             _shotDir = Path.Combine(_outDir, "shots");
@@ -210,6 +219,15 @@ namespace SteamGame.Prototype
         private void Update()
         {
             if (_finished) return;
+            if (!_prepared)
+            {
+                // 도중에 스크립트가 다시 불러와져 시험 목록과 기록이 사라졌다. 통과로 치지 않는다.
+                _prepared = true;
+                _where = "reload";
+                Fail("Scripts were reloaded during the test (domain reload); the run state was lost.");
+                Finish(1);
+                return;
+            }
 
             // 게임이 원래 속도(1)로 돌 때만 빠르게 한다. 멈춤(0)과 타격 멈춤(작은 값)은 건드리지 않는다.
             if (_speed != 1f && Mathf.Approximately(Time.timeScale, 1f)) Time.timeScale = _speed;
@@ -295,7 +313,19 @@ namespace SteamGame.Prototype
         {
             if (_finished) return;
             _finished = true;
+            if (code == 0 && (_steps.Count == 0 || _stepStats.Count < _steps.Count))
+            {
+                Fail("Only " + _stepStats.Count + " of " + _steps.Count + " steps ran.");
+                code = 1;
+            }
             _exitCode = code;
+#if UNITY_EDITOR
+            if (_reloadLocked)
+            {
+                _reloadLocked = false;
+                UnityEditor.EditorApplication.UnlockReloadAssemblies();
+            }
+#endif
             SmokeHooks.Bot = null;
             Time.timeScale = 1f;
             WriteReport();
