@@ -36,6 +36,9 @@ namespace SteamGame.Prototype
             _introPose = clip;
             _introGlow = glow;
             if (_rig != null) _rig.UnscaledTime = clip != null;
+            // 등장 연출 동안에는 머리 위 체력 막대를 숨긴다. 이름 판 위로 비쳐 글자를 가린다.
+            if (_healthBack != null) _healthBack.enabled = clip == null;
+            if (_healthFillRenderer != null) _healthFillRenderer.enabled = clip == null;
         }
 
         private void UpdateRigLook()

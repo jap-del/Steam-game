@@ -614,7 +614,9 @@ namespace SteamGame.Prototype
         {
             float half = width * 0.5f;
             if (centerX < -half || centerX > Screen.width + half) return centerX;
-            if (width >= Screen.width) return Screen.width * 0.5f;
+            // 화면 끝에 딱 붙지 않게 조금 띄운다.
+            half += Ui.U(6f);
+            if (half * 2f >= Screen.width) return Screen.width * 0.5f;
             return Mathf.Clamp(centerX, half, Screen.width - half);
         }
 

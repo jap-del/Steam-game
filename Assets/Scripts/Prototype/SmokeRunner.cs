@@ -804,6 +804,8 @@ namespace SteamGame.Prototype
             player.SmokeTeleport(_game.SmokePlateFeet(0) + lift);
             yield return Until(() => _game.SmokePuzzleSolved, 4f);
             Check(_waitOk, "Puzzle was not solved by standing on one plate while the shadow stood on the other.");
+            // 순간이동한 플레이어를 카메라가 따라잡을 틈을 준다.
+            yield return Real(0.6f);
             yield return Shot("puzzle");
         }
 
@@ -858,7 +860,7 @@ namespace SteamGame.Prototype
                 }
                 yield return Game(5f, 15f);
                 CheckSanity(_game.SmokeLayout, "at " + Mathf.RoundToInt(steps[s] * 100f) + "% health");
-                if (s == 3) yield return Shot(stage + "-" + room + "_late");
+                if (s == 3 && _game.SmokeBosses.Count > 0) yield return Shot(stage + "-" + room + "_late");
             }
             _botFight = false;
 

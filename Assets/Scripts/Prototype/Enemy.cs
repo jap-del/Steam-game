@@ -107,6 +107,8 @@ namespace SteamGame.Prototype
         private BoxCollider2D _collider;
         private SpriteRenderer _sprite;
         private Transform _healthFill;
+        private SpriteRenderer _healthBack;
+        private SpriteRenderer _healthFillRenderer;
         private Color _baseColor;
         private Color _flashColor;
         private Vector2 _size;
@@ -241,8 +243,9 @@ namespace SteamGame.Prototype
 
             // 새 보스 그림은 뿔, 후광, 모자가 몸보다 위로 솟아 있어서 체력 막대를 조금 더 올린다.
             float barY = _size.y * 0.5f + (_rig != null && IsBoss ? 0.7f : 0.3f);
-            PrototypeArt.CreateBox("HealthBack", transform, new Vector2(0f, barY), new Vector2(1.1f, 0.14f), new Color(0f, 0f, 0f, 0.7f), 13);
-            _healthFill = PrototypeArt.CreateBox("HealthFill", transform, new Vector2(0f, barY), new Vector2(1f, 0.08f), new Color(0.9f, 0.25f, 0.25f, 1f), 14).transform;
+            _healthBack = PrototypeArt.CreateBox("HealthBack", transform, new Vector2(0f, barY), new Vector2(1.1f, 0.14f), new Color(0f, 0f, 0f, 0.7f), 13);
+            _healthFillRenderer = PrototypeArt.CreateBox("HealthFill", transform, new Vector2(0f, barY), new Vector2(1f, 0.08f), new Color(0.9f, 0.25f, 0.25f, 1f), 14);
+            _healthFill = _healthFillRenderer.transform;
 
             _collider = gameObject.AddComponent<BoxCollider2D>();
             _collider.size = _size;
