@@ -112,7 +112,8 @@ namespace SteamGame.Prototype
                 {
                     float dx = (x + 0.5f) / size * 2f - 1f;
                     float dy = (y + 0.5f) / size * 2f - 1f;
-                    float edge = Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.55f) / 0.75f);
+                    // 가운데 넓은 곳은 맑게 두고 가장자리와 모서리만 짙게 한다. 화면 끝의 보스도 보이도록.
+                    float edge = Mathf.Clamp01((Mathf.Sqrt(dx * dx + dy * dy) - 0.7f) / 0.7f);
                     byte alpha = (byte)Mathf.RoundToInt(255f * edge * edge * (3f - 2f * edge));
                     pixels[y * size + x] = new Color32(255, 255, 255, alpha);
                 }

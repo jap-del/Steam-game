@@ -11,6 +11,8 @@ namespace SteamGame.Prototype
     {
         /// <summary>새 그림일 때 고정된 분신에 덮는 보랏빛.</summary>
         private static readonly Color AnchoredGlow = new Color(0.75f, 0.55f, 1f, 0.35f);
+        /// <summary>굶주린 그림자에게 빼앗긴 분신에 덮는 검붉은 빛.</summary>
+        private static readonly Color StolenGlow = new Color(0.55f, 0.05f, 0.12f, 0.6f);
         private const float AttackPoseTime = 0.22f;
 
         private SpriteRenderer _body;
@@ -24,8 +26,13 @@ namespace SteamGame.Prototype
         private float _slashScale = 1f;
         private bool _active;
         private bool _anchored;
+        private bool _suppressed;
+        private bool _stolen;
+        private float _power = 1f;
 
-        public bool IsActive => _active;
+        /// <summary>나타나 있는지. 사라져 있는(베이거나 어둠 속인) 분신은 나타나 있지 않은 것으로 친다.</summary>
+        public bool IsActive => _active && !_suppressed;
+        public bool IsStolen => _stolen;
         public bool IsAnchored => _anchored;
         public Vector2 Position => _target;
 
@@ -62,7 +69,7 @@ namespace SteamGame.Prototype
             {
                 _active = true;
                 _previous = frame.Position;
-                _body.enabled = true;
+                _body.enabled = !_suppressed;
             }
             else
             {
@@ -72,7 +79,62 @@ namespace SteamGame.Prototype
             PixelSprites.Face(_body, frame.Facing);
             if (_rig != null && frame.Pose >= 0) _rig.ShowFrame(frame.Pose);
 
-            if (frame.Attacked) Attack(frame.Position, frame.Facing, damage);
+            if (frame.Attacked && !_suppressed) Attack(frame.Position, frame.Facing, damage);
+        }
+
+        /// <summary>분신을 숨기거나 다시 보인다. 숨은 동안에도 기록을 따라 자리는 옮겨 간다. 바뀔 때만 그림을 켜고 끈다.</summary>
+        public void SetSuppressed(bool suppressed)
+        {
+            if (_suppressed == suppressed) return;
+            _suppressed = suppressed;
+            if (_body == null) return;
+            if (suppressed)
+            {
+                _body.enabled = false;
+                _slash.enabled = false;
+                _anchored = false;
+            }
+            else if (_active)
+            {
+                _body.enabled = true;
+                ApplyLook();
+            }
+        }
+
+        /// <summary>분신의 짙기(0~1). 옅을수록 투명해진다.</summary>
+        public void SetPower(float power)
+        {
+            power = Mathf.Clamp01(power);
+            if (Mathf.Abs(power - _power) < 0.01f) return;
+            _power = power;
+            ApplyLook();
+        }
+
+        /// <summary>빼앗긴 분신은 검붉게 물들고, 칼이 적이 아니라 나를 벤다.</summary>
+        public void SetStolen(bool stolen)
+        {
+            _stolen = stolen;
+            ApplyLook();
+        }
+
+        /// <summary>고정, 빼앗김, 짙기에 맞춰 색을 다시 칠한다.</summary>
+        private void ApplyLook()
+        {
+            if (_body == null) return;
+            float fade = Mathf.Lerp(0.2f, 1f, _power);
+            if (_rig != null)
+            {
+                Color body = _anchored ? new Color(1f, 1f, 1f, 0.95f) : _bodyColor;
+                body.a *= fade;
+                _body.color = body;
+                _rig.SetFlash(_stolen ? StolenGlow : (_anchored ? AnchoredGlow : Color.clear));
+            }
+            else
+            {
+                Color body = _stolen ? new Color(0.5f, 0.08f, 0.15f, 0.9f) : (_anchored ? new Color(0.75f, 0.55f, 1f, 0.9f) : _bodyColor);
+                body.a *= fade;
+                _body.color = body;
+            }
         }
 
         /// <summary>고정하면 지금 자리에 멈추고, 풀면 다시 과거 행동을 따라 한다.</summary>
@@ -82,24 +144,19 @@ namespace SteamGame.Prototype
 
             _anchored = anchored;
             _previous = _target;
+            ApplyLook();
             if (_rig != null)
             {
                 // 멈춰 선 동안에는 제자리에서 숨 쉬는 그림을 보여 준다.
-                _body.color = anchored ? new Color(1f, 1f, 1f, 0.95f) : _bodyColor;
-                _rig.SetFlash(anchored ? AnchoredGlow : Color.clear);
                 if (anchored) _rig.Play("idle");
                 _poseTimer = 0f;
-            }
-            else
-            {
-                _body.color = anchored ? new Color(0.75f, 0.55f, 1f, 0.9f) : _bodyColor;
             }
         }
 
         /// <summary>고정된 분신이 플레이어의 공격에 맞춰 바로 공격한다.</summary>
         public void AttackNow(int facing, float damage)
         {
-            if (!_active) return;
+            if (!IsActive) return;
             Attack(_target, facing, damage);
             if (_rig != null)
             {
@@ -116,9 +173,25 @@ namespace SteamGame.Prototype
 
         private void Attack(Vector2 origin, int facing, float damage)
         {
-            // 가까이에 적이 있으면 그쪽을 보고 공격한다. 헛손질을 줄이기 위함이다.
-            facing = Combat.FacingToNearestEnemy(origin, facing, 2.6f * _slashScale);
-            Combat.Slash(origin, facing, damage, HitSource.Shadow, _slashScale);
+            if (_stolen)
+            {
+                // 빼앗긴 분신의 칼은 나를 벤다.
+                PrototypeGame game = PrototypeGame.Current;
+                PlayerController player = game != null ? game.Player : null;
+                if (player != null)
+                {
+                    Vector2 center = origin + new Vector2(facing * Combat.SlashReach * _slashScale, 0f);
+                    Vector2 half = Combat.SlashSize * _slashScale * 0.5f;
+                    Vector2 delta = player.Position - center;
+                    if (Mathf.Abs(delta.x) <= half.x + 0.4f && Mathf.Abs(delta.y) <= half.y + 0.7f) player.TakeDamage(1, origin.x);
+                }
+            }
+            else
+            {
+                // 가까이에 적이 있으면 그쪽을 보고 공격한다. 헛손질을 줄이기 위함이다.
+                facing = Combat.FacingToNearestEnemy(origin, facing, 2.6f * _slashScale);
+                Combat.Slash(origin, facing, damage, HitSource.Shadow, _slashScale);
+            }
             _slash.transform.localPosition = new Vector3(facing * Combat.SlashReach * _slashScale, 0f, 0f);
             PixelSprites.Face(_slash, facing);
             PixelSprites.Face(_body, facing);

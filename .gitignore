@@ -8,6 +8,8 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
+# 자동 테스트 결과 (Assets/Editor/SmokeTest.cs)
+/SmokeResults/
 
 # Keep .meta files, but not for ignored folders
 !/[Aa]ssets/**/*.meta

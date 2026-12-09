@@ -13,8 +13,10 @@ namespace SteamGame.Prototype
     /// 첫 거점에서는 난이도 문으로 들어가 판을 시작하고, 그 뒤의 거점에서는 그림자 조각으로 강화를 하나 산다.
     /// 적을 잡아 모은 그림자 조각은 죽어도 남고 상점에서도 쓴다.
     /// 중간 보스방과 보스방에 들어가면 짧은 등장 연출이 나온 뒤에 싸움이 시작된다.
-    /// 보스는 풀어야 할 기믹이 있다(EnemyCitadel.cs, EnemySanctum.cs, EnemyClock.cs). 기믹의 풀이나 힌트는 화면에 띄우지 않는다.
-    /// 한 판은 세 스테이지다. 3-6의 시계탑의 주인을 쓰러뜨리고 문으로 나가면 클리어 화면이 나오고 첫 거점으로 돌아간다.
+    /// 보스는 풀어야 할 기믹이 있다(EnemyCitadel.cs, EnemySanctum.cs, EnemyClock.cs, EnemyDusk.cs, EnemyNight.cs, EnemyCradle.cs).
+    /// 기믹의 풀이나 힌트는 화면에 띄우지 않는다.
+    /// 한 판은 여섯 스테이지다(무너진 성채, 빛의 성소, 멈춘 시계탑, 황혼의 협곡, 첫 밤의 숲, 해의 요람).
+    /// 6-6의 빛의 나를 쓰러뜨리고 문으로 나가면 클리어 화면이 나오고 첫 거점으로 돌아간다.
     /// Play를 누르면 메인 화면(PrototypeGameTitle.cs)이 먼저 뜨고, 새 게임이나 이어하기를 고른다.
     /// 판의 진행은 방에 들어갈 때마다 저장된다(RunSave.cs). 방은 판의 씨앗으로 만들어서 이어해도 같은 방이 나온다.
     /// 보스를 쓰러뜨리거나 큰 사건이 있으면 인물이 움직이는 짧은 컷신이 나오고, 3-3을 넘으면 그림자 닻(체크포인트)이 생긴다
@@ -27,9 +29,12 @@ namespace SteamGame.Prototype
 
         public const int RoomsPerStage = 6;
         /// <summary>마지막 스테이지. 이 스테이지의 보스방을 나가면 한 판이 끝난다.</summary>
-        public const int FinalStage = 3;
+        public const int FinalStage = 6;
 
         private const float PopupLifetime = 0.8f;
+        /// <summary>떠오르는 글자 한 줄의 높이(유닛)와, 막 떠서 그 자리를 차지하는 시간.</summary>
+        private const float PopupLineHeight = 0.6f;
+        private const float PopupMergeAge = 0.35f;
         private const int HealOnStageClear = 2;
         private const int PuzzleRewardGold = 30;
         private const int HealPrice = 15;
@@ -615,7 +620,10 @@ namespace SteamGame.Prototype
             {
                 case 1: return MusicTrack.Citadel;
                 case 2: return MusicTrack.Sanctum;
-                default: return MusicTrack.Clocktower;
+                case 3: return MusicTrack.Clocktower;
+                case 4: return MusicTrack.Canyon;
+                case 5: return MusicTrack.Forest;
+                default: return MusicTrack.Cradle;
             }
         }
 
@@ -642,6 +650,12 @@ namespace SteamGame.Prototype
             if (boss.Kind == EnemyKind.LightLord) _introColor = new Color(1f, 0.9f, 0.55f, 1f);
             else if (boss.Kind == EnemyKind.ClockKnight) _introColor = new Color(0.6f, 0.85f, 1f, 1f);
             else if (boss.Kind == EnemyKind.ClockMaster) _introColor = new Color(1f, 0.7f, 0.35f, 1f);
+            else if (boss.Kind == EnemyKind.DuskHunter) _introColor = new Color(1f, 0.55f, 0.35f, 1f);
+            else if (boss.Kind == EnemyKind.SunGiant) _introColor = new Color(1f, 0.45f, 0.2f, 1f);
+            else if (boss.Kind == EnemyKind.HungryShadow) _introColor = new Color(0.6f, 0.45f, 0.95f, 1f);
+            else if (boss.Kind == EnemyKind.EndlessNight) _introColor = new Color(0.45f, 0.55f, 1f, 1f);
+            else if (boss.Kind == EnemyKind.FirstChild) _introColor = new Color(1f, 0.92f, 0.65f, 1f);
+            else if (boss.Kind == EnemyKind.LightSelf) _introColor = new Color(1f, 1f, 0.85f, 1f);
             Time.timeScale = 0f;
 
             _introZoom = IntroZoom;
@@ -912,9 +926,15 @@ namespace SteamGame.Prototype
                 case EnemyKind.TwinSun:
                 case EnemyKind.TwinMoon: return 280f + 100f * Mathf.Max(0, extra - 1);
                 case EnemyKind.LightLord: return 1000f + 300f * Mathf.Max(0, extra - 1);
-                // 3스테이지 보스들. 마지막 스테이지라 더 강해지지 않는다.
+                // 3스테이지부터는 스테이지마다 보스가 따로 있어 더 강해지지 않는다.
                 case EnemyKind.ClockKnight: return 700f;
                 case EnemyKind.ClockMaster: return 1500f;
+                case EnemyKind.DuskHunter: return 900f;
+                case EnemyKind.SunGiant: return 1700f;
+                case EnemyKind.HungryShadow: return 1100f;
+                case EnemyKind.EndlessNight: return 1700f;
+                case EnemyKind.FirstChild: return 1200f;
+                case EnemyKind.LightSelf: return 1900f;
                 case EnemyKind.Shield: return 40f + 12f * extra;
                 case EnemyKind.Flyer: return 20f + 6f * extra;
                 default: return 30f + 10f * extra;
@@ -1504,7 +1524,45 @@ namespace SteamGame.Prototype
 
         public void ShowPopup(Vector2 position, string text, Color color)
         {
-            _popups.Add(new Popup { Position = position, Text = text, Color = color, Age = 0f, Life = PopupLifetime });
+            // 같은 자리에 같은 글자가 방금 떴으면(나와 분신이 함께 쳐서 "보호막"이 두 번 뜨는 것처럼) 겹쳐 쌓지 않고 다시 띄운다.
+            for (int i = 0; i < _popups.Count; i++)
+            {
+                Popup other = _popups[i];
+                if (other.Callout || other.Text != text || other.Age > PopupMergeAge) continue;
+                if (Mathf.Abs(other.Position.x - position.x) > 1.5f || Mathf.Abs(other.Position.y - position.y) > 1.5f) continue;
+                other.Position = position;
+                other.Color = color;
+                other.Age = 0f;
+                _popups[i] = other;
+                return;
+            }
+            _popups.Add(new Popup { Position = FreePopupSpot(position, false), Text = text, Color = color, Age = 0f, Life = PopupLifetime });
+        }
+
+        /// <summary>
+        /// 방금 뜬 다른 글자와 겹치지 않는 자리. 겹치면 그 글자 위로 한 줄씩 올린다.
+        /// 공격 이름 판은 떠 있는 동안 내내 자리를 차지하고, 보통 글자는 막 떠서 아직 많이 오르지 않은 동안만 차지한다.
+        /// </summary>
+        private Vector2 FreePopupSpot(Vector2 position, bool callout)
+        {
+            for (int attempt = 0; attempt < 4; attempt++)
+            {
+                bool moved = false;
+                for (int i = 0; i < _popups.Count; i++)
+                {
+                    Popup other = _popups[i];
+                    if (!other.Callout && other.Age > PopupMergeAge) continue;
+                    float life = other.Life > 0f ? other.Life : PopupLifetime;
+                    float t = Mathf.Clamp01(other.Age / life);
+                    float y = other.Position.y + (other.Callout ? t * 0.35f : (1f - (1f - t) * (1f - t)) * 0.9f);
+                    float reach = other.Callout || callout ? 2.2f : 1.4f;
+                    if (Mathf.Abs(other.Position.x - position.x) >= reach || Mathf.Abs(y - position.y) >= PopupLineHeight) continue;
+                    position.y = y + PopupLineHeight;
+                    moved = true;
+                }
+                if (!moved) break;
+            }
+            return position;
         }
 
         /// <summary>

@@ -55,6 +55,11 @@ namespace SteamGame.Prototype
         private bool _shadowsAnchored;
         /// <summary>보스가 분신을 그 자리에 묶어 둔 남은 시간. 묶인 분신은 고정된 분신처럼 움직이지 않는다.</summary>
         private float _holdTimer;
+        /// <summary>분신이 사라져 있는 남은 시간(베이거나 빛에 타서). 사라진 동안에도 기록은 계속 쌓인다.</summary>
+        private float _suppressTimer;
+        /// <summary>어둠 속에서 아이가 켠 빛이 남은 시간. 빛이 있는 동안만 분신이 나타난다.</summary>
+        private float _lightTimer;
+        private SpriteRenderer _lightGlow;
         private PrototypeGame _game;
         private RunStats _stats;
         private Rigidbody2D _body;
@@ -97,6 +102,33 @@ namespace SteamGame.Prototype
         public bool IsGroundedNow => _body != null && IsGrounded(out _);
         public float AnchorRemaining => Mathf.Max(0f, _anchorTimer);
         public float AnchorCooldownRemaining => Mathf.Max(0f, _anchorCooldownTimer);
+
+        // ---- 4~6스테이지 보스의 기믹이 쓰는 것 ----
+
+        /// <summary>지금 움직이는 속도. 빛의 나가 내가 갈 자리를 내다볼 때 쓴다.</summary>
+        public Vector2 Velocity => _body != null ? _body.linearVelocity : Vector2.zero;
+        /// <summary>
+        /// 분신의 짙기(0~1). 첫 번째 해의 아이의 빛을 받으면 옅어진다. 분신의 공격과 그림자 파동의 피해에 곱한다.
+        /// 보스가 매 틱 정하고, 방이 바뀌면 플레이어를 새로 만들므로 1로 돌아간다.
+        /// </summary>
+        public float ShadowPower { get; set; } = 1f;
+        /// <summary>굶주린 그림자가 분신을 빼앗아 갔는지. 빼앗긴 분신의 칼은 나를 벤다.</summary>
+        public bool ShadowStolen { get; private set; }
+        /// <summary>빼앗긴 분신을 되찾은 횟수. 보스가 늘어난 것을 보고 무너진다.</summary>
+        public int ReclaimCount { get; private set; }
+        /// <summary>끝나지 않는 밤이 방을 어둠으로 덮었는지. 빛이 없으면 그림자도 없다.</summary>
+        public bool InDarkness { get; set; }
+        /// <summary>어둠 속에서 켠 빛이 남은 시간. 0이면 꺼져 있다.</summary>
+        public float LightRemaining => Mathf.Max(0f, _lightTimer);
+        public bool IsLit => _lightTimer > 0f;
+        /// <summary>아이가 켠 빛이 닿는 반지름.</summary>
+        public const float LightRadius = 5.5f;
+        private const float LightDuration = 4.5f;
+        /// <summary>마지막으로 자리를 바꿀 때 떠난 자리와 도착한 자리.</summary>
+        public Vector2 LastSwapFrom { get; private set; }
+        public Vector2 LastSwapTo { get; private set; }
+        /// <summary>분신이 지금 사라져 있는지(베이거나, 어둠 속이라서).</summary>
+        public bool AreShadowsSuppressed => _suppressTimer > 0f || (InDarkness && _lightTimer <= 0f);
 
         public void Build(PrototypeGame game, RunStats stats, int startHealth)
         {
@@ -266,6 +298,18 @@ namespace SteamGame.Prototype
             }
         }
 
+        /// <summary>자동 테스트용: 몸을 center로 옮기고 멈춘다.</summary>
+        public void SmokeTeleport(Vector2 center)
+        {
+            if (_body == null) return;
+            _body.position = center;
+            transform.position = new Vector3(center.x, center.y, 0f);
+            _body.linearVelocity = Vector2.zero;
+            _dashTimer = 0f;
+            _knockbackTimer = 0f;
+            _lastSafePosition = center;
+        }
+
         public void Heal(int amount)
         {
             _health = Mathf.Min(_stats.MaxHealth, _health + amount);
@@ -282,6 +326,9 @@ namespace SteamGame.Prototype
             if (_dashCooldownTimer > 0f) _dashCooldownTimer -= Time.deltaTime;
             if (_jumpBufferTimer > 0f) _jumpBufferTimer -= Time.deltaTime;
             if (_anchorCooldownTimer > 0f) _anchorCooldownTimer -= Time.deltaTime;
+            if (_suppressTimer > 0f) _suppressTimer -= Time.deltaTime;
+            if (_lightTimer > 0f) _lightTimer -= Time.deltaTime;
+            UpdateShadowPresence();
 
             if (_shadowsAnchored)
             {
@@ -379,6 +426,21 @@ namespace SteamGame.Prototype
                 downHeld |= gamepad.leftStick.ReadValue().y < -0.5f || gamepad.dpad.down.isPressed;
             }
 
+            if (SmokeHooks.Bot != null)
+            {
+                // 자동 테스트: 봇이 누른 키를 쓴다.
+                BotInput bot = SmokeHooks.Bot(this);
+                move = bot.Move;
+                jumpPressed = bot.Jump;
+                jumpHeld = bot.JumpHeld;
+                attackPressed = bot.Attack;
+                swapPressed = bot.Swap;
+                dashPressed = bot.Dash;
+                interactPressed = bot.Interact;
+                anchorPressed = bot.Anchor;
+                downHeld = bot.Down;
+            }
+
             _moveInput = Mathf.Clamp(move, -1f, 1f);
             _jumpHeld = jumpHeld;
             if (_dashTimer <= 0f)
@@ -404,6 +466,12 @@ namespace SteamGame.Prototype
         private void TryAnchor()
         {
             if (_shadowsAnchored || _anchorCooldownTimer > 0f) return;
+            // 어둠 속에서는 분신이 없다. 대신 아이 안의 빛을 켠다. 빛이 있는 동안 분신이 돌아온다.
+            if (InDarkness && _lightTimer <= 0f && _suppressTimer <= 0f)
+            {
+                Kindle();
+                return;
+            }
             if (_shadows.Count == 0 || !_shadows[0].Clone.IsActive) return;
 
             _shadowsAnchored = true;
@@ -414,6 +482,104 @@ namespace SteamGame.Prototype
             }
             _game.ShowPopup(_shadows[0].Clone.Position + Vector2.up * 1.2f, "분신 고정", new Color(0.75f, 0.6f, 1f, 1f));
             Sfx.Play(Sound.Anchor);
+            // 빼앗긴 분신은 고정할 수는 있지만 파동을 내지 않는다.
+            if (!ShadowStolen) AnchorPulse(_shadows[0].Clone.Position);
+        }
+
+        /// <summary>어둠 속에서 아이 안의 빛을 켠다. 빛이 있는 동안 분신이 나타나고, 끝나면 고정과 같은 대기시간이 돈다.</summary>
+        private void Kindle()
+        {
+            _lightTimer = LightDuration;
+            _anchorCooldownTimer = _stats.AnchorCooldown + LightDuration;
+            if (_lightGlow == null)
+            {
+                _lightGlow = HazardArt.Create("ChildLight", transform, Vector2.zero, new Vector2(LightRadius * 2f, LightRadius * 2f), HazardArt.Soft, new Color(1f, 0.9f, 0.6f, 0f), 4);
+            }
+            Sfx.Play(Sound.Chime);
+            Sfx.Play(Sound.Hum, 0.6f);
+            _game.Feel.Flash(new Color(1f, 0.92f, 0.7f, 1f), 0.25f, 0.4f);
+            UpdateShadowPresence();
+        }
+
+        /// <summary>고정이 seconds 안에 풀리게 한다. 허기진 굶주린 그림자가 빼앗은 분신을 오래 붙잡지 못하게 한다.</summary>
+        public void LimitAnchor(float seconds)
+        {
+            if (_shadowsAnchored && _anchorTimer > seconds) _anchorTimer = seconds;
+        }
+
+        /// <summary>분신을 seconds 동안 사라지게 한다(노을 사냥꾼의 그림자 베기, 거인의 햇빛). 고정과 묶임도 풀린다.</summary>
+        public void SuppressShadows(float seconds)
+        {
+            if (_shadows.Count == 0) return;
+            if (_shadowsAnchored) ReleaseAnchor();
+            _holdTimer = 0f;
+            for (int i = 0; i < _shadows.Count; i++)
+            {
+                _shadows[i].Clone.SetAnchored(false);
+            }
+            _suppressTimer = Mathf.Max(_suppressTimer, seconds);
+            UpdateShadowPresence();
+        }
+
+        /// <summary>굶주린 그림자가 분신을 빼앗아 간다. 분신은 계속 나를 따라 하지만 칼은 나를 벤다.</summary>
+        public void StealShadow()
+        {
+            if (ShadowStolen || _shadows.Count == 0) return;
+            if (_shadowsAnchored) ReleaseAnchor();
+            _anchorCooldownTimer = Mathf.Min(_anchorCooldownTimer, 1.5f);
+            ShadowStolen = true;
+            for (int i = 0; i < _shadows.Count; i++)
+            {
+                _shadows[i].Clone.SetStolen(true);
+            }
+        }
+
+        /// <summary>빼앗긴 분신이 돌아온다(되찾았거나, 보스가 쓰러졌거나).</summary>
+        public void ReturnShadow()
+        {
+            if (!ShadowStolen) return;
+            ShadowStolen = false;
+            for (int i = 0; i < _shadows.Count; i++)
+            {
+                _shadows[i].Clone.SetStolen(false);
+            }
+        }
+
+        /// <summary>분신을 보이거나 숨기고, 켠 빛을 그린다. 매 프레임 부른다.</summary>
+        private void UpdateShadowPresence()
+        {
+            bool hidden = AreShadowsSuppressed;
+            for (int i = 0; i < _shadows.Count; i++)
+            {
+                if (_shadows[i].Clone != null)
+                {
+                    _shadows[i].Clone.SetSuppressed(hidden);
+                    _shadows[i].Clone.SetPower(ShadowPower);
+                }
+            }
+            if (_lightGlow != null)
+            {
+                float fade = Mathf.Clamp01(_lightTimer / 0.6f);
+                float flicker = 0.9f + 0.1f * Mathf.Sin(Time.time * 9f);
+                _lightGlow.color = new Color(1f, 0.9f, 0.6f, 0.32f * fade * flicker);
+                _lightGlow.enabled = _lightTimer > 0f;
+            }
+        }
+
+        /// <summary>
+        /// 고정하는 순간 분신에게서 그림자 파동이 퍼져 둘레의 적을 친다. 분신의 공격으로 치므로,
+        /// 파동 직후 내가 같은 적을 때리면 협공이 된다. 봉인석 같은 기믹 물체는 건드리지 않는다.
+        /// </summary>
+        private void AnchorPulse(Vector2 center)
+        {
+            float radius = _stats.AnchorPulseRadius;
+            float damage = _stats.PlayerDamage * _stats.AnchorPulseScale * ShadowPower;
+            int hits = Combat.Pulse(center, radius, damage);
+            _game.ShowBlast(center, radius, new Color(0.55f, 0.35f, 1f, 0.55f));
+            _game.ShowBlast(center, radius * 0.55f, new Color(0.85f, 0.75f, 1f, 0.45f));
+            _game.Feel.Sparks(center, new Color(0.7f, 0.5f, 1f, 1f), 10, 6f);
+            _game.Feel.Shake(hits > 0 ? 0.22f : 0.1f, 0.15f);
+            Sfx.Play(Sound.Pulse, hits > 0 ? 1f : 0.6f);
         }
 
         private void ReleaseAnchor()
@@ -449,7 +615,7 @@ namespace SteamGame.Prototype
 
             if (_shadowsAnchored)
             {
-                float shadowDamage = _stats.PlayerDamage * _stats.ShadowDamageMultiplier;
+                float shadowDamage = _stats.PlayerDamage * _stats.ShadowDamageMultiplier * ShadowPower;
                 for (int i = 0; i < _shadows.Count; i++)
                 {
                     _shadows[i].Clone.AttackNow(_facing, shadowDamage);
@@ -492,9 +658,25 @@ namespace SteamGame.Prototype
         {
             if (_swapTimer > 0f || _shadows.Count == 0 || !_shadows[0].Clone.IsActive) return;
 
+            if (ShadowStolen)
+            {
+                // 빼앗긴 분신은 붙잡아 두어야(고정) 자리를 바꿀 수 있고, 바꾸면 되찾는다.
+                if (!_shadowsAnchored)
+                {
+                    _swapTimer = 1f;
+                    Sfx.Play(Sound.Deny);
+                    _game.Feel.Sparks(_shadows[0].Clone.Position, new Color(0.5f, 0.1f, 0.2f, 1f), 5, 3f);
+                    return;
+                }
+                ReturnShadow();
+                ReclaimCount++;
+            }
+
             _swapTimer = _stats.SwapCooldown;
             Vector2 origin = _body.position;
             Vector2 destination = _shadows[0].Clone.Position;
+            LastSwapFrom = origin;
+            LastSwapTo = destination;
             _body.position = destination;
             transform.position = new Vector3(destination.x, destination.y, 0f);
             _body.linearVelocity = Vector2.zero;
@@ -595,7 +777,7 @@ namespace SteamGame.Prototype
             // 지금 상태를 기록하고, 지연 시간만큼 과거의 상태를 분신에게 재현시킨다.
             var current = new ShadowFrame(_body.position, _facing, _attackedThisTick, PoseFrame);
             _attackedThisTick = false;
-            float shadowDamage = _stats.PlayerDamage * _stats.ShadowDamageMultiplier;
+            float shadowDamage = _stats.PlayerDamage * _stats.ShadowDamageMultiplier * ShadowPower;
             for (int i = 0; i < _shadows.Count; i++)
             {
                 if (_shadows[i].Recorder.Push(current, out ShadowFrame delayed))
@@ -714,6 +896,7 @@ namespace SteamGame.Prototype
         {
             _health -= 1;
             _game.Feel.PlayerHurt();
+            SmokeHooks.TrySaveFromDeath(ref _health, _stats.MaxHealth);
             if (_health <= 0)
             {
                 _game.OnPlayerDied();
@@ -740,6 +923,7 @@ namespace SteamGame.Prototype
             if (!unavoidable && (_invulnerableTimer > 0f || _dashTimer > 0f)) return false;
 
             _health -= amount;
+            SmokeHooks.TrySaveFromDeath(ref _health, _stats.MaxHealth);
             _invulnerableTimer = InvulnerableTime;
             _knockbackTimer = 0.2f;
             _hurtPoseTimer = HurtPoseTime;

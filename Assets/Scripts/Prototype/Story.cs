@@ -33,7 +33,11 @@ namespace SteamGame.Prototype
         public const string ClockKnight = "3-3";
 
         /// <summary>있는 장면 전부. 보스 장면의 이름은 그 방의 번호와 같다.</summary>
-        private static readonly string[] All = { Intro, "1-3", "1-6", FirstHub, "2-3", "2-6", ClockKnight, "3-6" };
+        private static readonly string[] All =
+        {
+            Intro, "1-3", "1-6", FirstHub, "2-3", "2-6", ClockKnight, "3-6",
+            "4-3", "4-6", "5-3", "5-6", "6-3", "6-6",
+        };
 
         private const string SeenPrefix = "story.seen.";
 

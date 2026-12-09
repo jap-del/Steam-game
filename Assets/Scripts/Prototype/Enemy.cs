@@ -28,15 +28,28 @@ namespace SteamGame.Prototype
         LightLord = 10,
         /// <summary>3스테이지 중간 보스 태엽 기사. 순간 베기, 진자, 초침을 쓰고 플레이어 둘레에 시계 감옥을 세운다.</summary>
         ClockKnight = 11,
-        /// <summary>3스테이지 보스이자 마지막 보스인 시계탑의 주인. 등 뒤만 뚫리는 시계 방패와 체력을 되돌리는 역행을 쓴다.</summary>
+        /// <summary>3스테이지 보스 시계탑의 주인. 등 뒤만 뚫리는 시계 방패와 체력을 되돌리는 역행을 쓴다.</summary>
         ClockMaster = 12,
+        /// <summary>4스테이지 중간 보스 노을 사냥꾼. 노을빛 망토는 긴 그림자 위의 분신에게만 찢긴다.</summary>
+        DuskHunter = 13,
+        /// <summary>4스테이지 보스 해를 붙드는 거인. 해를 들어 햇빛을 쏟는다. 거인의 그림자만 안전하다.</summary>
+        SunGiant = 14,
+        /// <summary>5스테이지 중간 보스 굶주린 그림자. 분신을 빼앗아 간다.</summary>
+        HungryShadow = 15,
+        /// <summary>5스테이지 보스 끝나지 않는 밤. 방을 어둠으로 덮는다. 아이 안의 빛을 켜야 분신이 돌아온다.</summary>
+        EndlessNight = 16,
+        /// <summary>6스테이지 중간 보스 첫 번째 해의 아이. 빛으로 분신을 옅게 만들고 햇무리를 두른다.</summary>
+        FirstChild = 17,
+        /// <summary>6스테이지 보스이자 마지막 보스인 빛의 나. 내 공격을 미리 읽고, 내가 갈 자리를 먼저 친다.</summary>
+        LightSelf = 18,
     }
 
     /// <summary>
     /// 적. 모든 공격 전에 번쩍이는 예고 동작이 있어서 보고 피할 수 있다.
     /// 예고와 공격 중에는 맞아도 밀려나지 않으므로, 계속 때리기만 해서는 막을 수 없다.
     /// 보스의 움직임과 공격 고르기는 EnemyBoss.cs에, 기믹이 함께 쓰는 것은 EnemyRaid.cs에,
-    /// 보스마다의 공격과 기믹은 EnemyCitadel.cs(1스테이지), EnemySanctum.cs(2스테이지), EnemyClock.cs(3스테이지)에 있다.
+    /// 보스마다의 공격과 기믹은 EnemyCitadel.cs(1스테이지), EnemySanctum.cs(2스테이지), EnemyClock.cs(3스테이지),
+    /// EnemyDusk.cs(4스테이지), EnemyNight.cs(5스테이지), EnemyCradle.cs(6스테이지)에 있다.
     /// </summary>
     public sealed partial class Enemy : MonoBehaviour
     {
@@ -94,6 +107,8 @@ namespace SteamGame.Prototype
         private BoxCollider2D _collider;
         private SpriteRenderer _sprite;
         private Transform _healthFill;
+        private SpriteRenderer _healthBack;
+        private SpriteRenderer _healthFillRenderer;
         private Color _baseColor;
         private Color _flashColor;
         private Vector2 _size;
@@ -125,9 +140,10 @@ namespace SteamGame.Prototype
         /// <summary>보고 있는 쪽. 오른쪽이 1, 왼쪽이 -1. 쓰러진 보스를 같은 쪽을 보게 눕힐 때 쓴다.</summary>
         public int Facing => _facing;
         public Collider2D Collider => _collider;
-        public bool IsBoss => Kind == EnemyKind.MidBoss || Kind == EnemyKind.Boss || Kind == EnemyKind.TwinSun || Kind == EnemyKind.TwinMoon || Kind == EnemyKind.LightLord || Kind == EnemyKind.ClockKnight || Kind == EnemyKind.ClockMaster;
+        public bool IsBoss => Kind == EnemyKind.MidBoss || Kind == EnemyKind.Boss || Kind == EnemyKind.TwinSun || Kind == EnemyKind.TwinMoon || Kind == EnemyKind.LightLord || Kind == EnemyKind.ClockKnight || Kind == EnemyKind.ClockMaster || IsRealmBoss;
         /// <summary>스테이지 끝의 보스인지. 중간 보스가 아니다.</summary>
-        public bool IsFinalBoss => Kind == EnemyKind.Boss || Kind == EnemyKind.LightLord || Kind == EnemyKind.ClockMaster;
+        public bool IsFinalBoss => Kind == EnemyKind.Boss || Kind == EnemyKind.LightLord || Kind == EnemyKind.ClockMaster
+            || Kind == EnemyKind.SunGiant || Kind == EnemyKind.EndlessNight || Kind == EnemyKind.LightSelf;
         public float HealthRatio => Mathf.Clamp01(_health / MaxHealth);
         /// <summary>몸의 기본 색. 조각이 튈 때 이 색을 쓴다.</summary>
         public Color BaseColor => _baseColor;
@@ -146,6 +162,12 @@ namespace SteamGame.Prototype
                     case EnemyKind.LightLord: return 80;
                     case EnemyKind.ClockKnight: return 40;
                     case EnemyKind.ClockMaster: return 100;
+                    case EnemyKind.DuskHunter:
+                    case EnemyKind.HungryShadow:
+                    case EnemyKind.FirstChild: return 50;
+                    case EnemyKind.SunGiant:
+                    case EnemyKind.EndlessNight:
+                    case EnemyKind.LightSelf: return 120;
                     case EnemyKind.Dummy: return 0;
                     default: return 5;
                 }
@@ -168,6 +190,12 @@ namespace SteamGame.Prototype
                 case EnemyKind.LightLord: return new Vector2(2.2f, 3f);
                 case EnemyKind.ClockKnight: return new Vector2(1.6f, 2.2f);
                 case EnemyKind.ClockMaster: return new Vector2(2.4f, 3.2f);
+                case EnemyKind.DuskHunter: return new Vector2(1.3f, 2.1f);
+                case EnemyKind.SunGiant: return new Vector2(2.8f, 3.6f);
+                case EnemyKind.HungryShadow: return new Vector2(2.4f, 1.8f);
+                case EnemyKind.EndlessNight: return new Vector2(2.2f, 3.2f);
+                case EnemyKind.FirstChild: return new Vector2(1.1f, 1.9f);
+                case EnemyKind.LightSelf: return new Vector2(1.1f, 1.9f);
                 default: return new Vector2(0.9f, 1.2f);
             }
         }
@@ -188,6 +216,12 @@ namespace SteamGame.Prototype
                 case EnemyKind.LightLord: return new Color(0.9f, 0.8f, 0.5f, 1f);
                 case EnemyKind.ClockKnight: return new Color(0.55f, 0.6f, 0.68f, 1f);
                 case EnemyKind.ClockMaster: return new Color(0.62f, 0.5f, 0.36f, 1f);
+                case EnemyKind.DuskHunter: return new Color(0.78f, 0.42f, 0.32f, 1f);
+                case EnemyKind.SunGiant: return new Color(0.7f, 0.45f, 0.3f, 1f);
+                case EnemyKind.HungryShadow: return new Color(0.3f, 0.18f, 0.35f, 1f);
+                case EnemyKind.EndlessNight: return new Color(0.28f, 0.3f, 0.55f, 1f);
+                case EnemyKind.FirstChild: return new Color(0.95f, 0.85f, 0.6f, 1f);
+                case EnemyKind.LightSelf: return new Color(0.92f, 0.94f, 1f, 1f);
                 default: return new Color(0.85f, 0.3f, 0.35f, 1f);
             }
         }
@@ -209,8 +243,9 @@ namespace SteamGame.Prototype
 
             // 새 보스 그림은 뿔, 후광, 모자가 몸보다 위로 솟아 있어서 체력 막대를 조금 더 올린다.
             float barY = _size.y * 0.5f + (_rig != null && IsBoss ? 0.7f : 0.3f);
-            PrototypeArt.CreateBox("HealthBack", transform, new Vector2(0f, barY), new Vector2(1.1f, 0.14f), new Color(0f, 0f, 0f, 0.7f), 13);
-            _healthFill = PrototypeArt.CreateBox("HealthFill", transform, new Vector2(0f, barY), new Vector2(1f, 0.08f), new Color(0.9f, 0.25f, 0.25f, 1f), 14).transform;
+            _healthBack = PrototypeArt.CreateBox("HealthBack", transform, new Vector2(0f, barY), new Vector2(1.1f, 0.14f), new Color(0f, 0f, 0f, 0.7f), 13);
+            _healthFillRenderer = PrototypeArt.CreateBox("HealthFill", transform, new Vector2(0f, barY), new Vector2(1f, 0.08f), new Color(0.9f, 0.25f, 0.25f, 1f), 14);
+            _healthFill = _healthFillRenderer.transform;
 
             _collider = gameObject.AddComponent<BoxCollider2D>();
             _collider.size = _size;

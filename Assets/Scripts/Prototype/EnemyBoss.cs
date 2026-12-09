@@ -12,8 +12,14 @@ namespace SteamGame.Prototype
     ///   백광의 군주: 광선, 빛기둥, 빛의 창 (기믹: 표식, 심판)
     ///   태엽 기사: 순간 베기, 진자, 초침 (기믹: 시계 감옥)
     ///   시계탑의 주인: 톱니바퀴, 멈춘 탄막, 되감기 돌진, 시한 지뢰 (기믹: 역행)
+    ///   노을 사냥꾼: 쫓는 화살비, 긴 그림자 사격, 그림자 베기 (기믹: 노을빛 망토와 긴 그림자)
+    ///   해를 붙드는 거인: 해 굴리기, 양손 치기, 노을 열기 (기믹: 해 붓기)
+    ///   굶주린 그림자: 턱 닫기, 검은 늪, 그림자 손 (기믹: 주인 찾기)
+    ///   끝나지 않는 밤: 밤안개, 별자리, 검은 달 (기믹: 꺼지지 않는 밤)
+    ///   첫 번째 해의 아이: 빛의 발자국, 햇무리 고리, 뻗는 빛 (기믹: 해의 빛, 햇무리)
+    ///   빛의 나: 앞선 베기, 내일의 탄, 빛의 길 (기믹: 2초 앞의 나, 예언)
     ///
-    /// 공격과 기믹은 스테이지별로 EnemyCitadel.cs, EnemySanctum.cs, EnemyClock.cs에 있다.
+    /// 공격과 기믹은 스테이지별로 EnemyCitadel.cs, EnemySanctum.cs, EnemyClock.cs, EnemyDusk.cs, EnemyNight.cs, EnemyCradle.cs에 있다.
     /// 기믹의 풀이는 화면에 알려 주지 않는다.
     /// </summary>
     public sealed partial class Enemy
@@ -53,6 +59,33 @@ namespace SteamGame.Prototype
             RewindDash,
             Mines,
             Reversal,
+            // 노을 사냥꾼
+            DuskVolley,
+            LongShot,
+            ShadowCut,
+            // 해를 붙드는 거인
+            SunRoll,
+            Fists,
+            Heat,
+            Pour,
+            // 굶주린 그림자
+            Jaws,
+            Mire,
+            Tendrils,
+            Steal,
+            // 끝나지 않는 밤
+            Fog,
+            Constellation,
+            BlackMoon,
+            // 첫 번째 해의 아이
+            Footprints,
+            HaloRing,
+            Reach,
+            // 빛의 나
+            Foresight,
+            Tomorrow,
+            LightPath,
+            Prophecy,
         }
 
         private const float BossNoticeRange = 18f;
@@ -126,7 +159,7 @@ namespace SteamGame.Prototype
                 case EnemyKind.LightLord: return NextLordPattern(high);
                 case EnemyKind.ClockKnight: return NextKnightPattern(high);
                 case EnemyKind.ClockMaster: return NextMasterPattern(high);
-                default: return Pattern.Lunge;
+                default: return IsRealmBoss ? NextRealmPattern(high) : Pattern.Lunge;
             }
         }
 
@@ -159,6 +192,27 @@ namespace SteamGame.Prototype
                 case Pattern.RewindDash: return "되감기 돌진!";
                 case Pattern.Mines: return "시한 지뢰!";
                 case Pattern.Reversal: return "역행!";
+                case Pattern.DuskVolley: return "화살비!";
+                case Pattern.LongShot: return "긴 그림자 사격!";
+                case Pattern.ShadowCut: return "그림자 베기!";
+                case Pattern.SunRoll: return "해 굴리기!";
+                case Pattern.Fists: return "양손 치기!";
+                case Pattern.Heat: return "노을 열기!";
+                case Pattern.Pour: return "해 붓기!";
+                case Pattern.Jaws: return "턱 닫기!";
+                case Pattern.Mire: return "검은 늪!";
+                case Pattern.Tendrils: return "그림자 손!";
+                case Pattern.Steal: return "주인 찾기!";
+                case Pattern.Fog: return "밤안개!";
+                case Pattern.Constellation: return "별자리!";
+                case Pattern.BlackMoon: return "검은 달!";
+                case Pattern.Footprints: return "빛의 발자국!";
+                case Pattern.HaloRing: return "햇무리 고리!";
+                case Pattern.Reach: return "뻗는 빛!";
+                case Pattern.Foresight: return "앞선 베기!";
+                case Pattern.Tomorrow: return "내일의 탄!";
+                case Pattern.LightPath: return "빛의 길!";
+                case Pattern.Prophecy: return "예언!";
                 default: return "!";
             }
         }
@@ -184,6 +238,17 @@ namespace SteamGame.Prototype
                 case Pattern.Barrage:
                 case Pattern.Reversal: windup = 0.45f; break;
                 case Pattern.SecondHand: windup = 0.35f; break;
+                case Pattern.LongShot: return LongShotAim;
+                case Pattern.ShadowCut:
+                case Pattern.Steal:
+                case Pattern.Fists: windup = 0.65f; break;
+                case Pattern.Pour:
+                case Pattern.Prophecy: windup = 0.6f; break;
+                case Pattern.Jaws:
+                case Pattern.Heat:
+                case Pattern.Foresight:
+                case Pattern.Tomorrow: windup = 0.4f; break;
+                case Pattern.LightPath: windup = 0.55f; break;
                 default: windup = 0.5f; break;
             }
             return IsBossEnraged ? windup * 0.85f : windup;
@@ -197,7 +262,10 @@ namespace SteamGame.Prototype
                 case EnemyKind.TwinSun:
                 case EnemyKind.TwinMoon: return enraged ? 0.3f : 0.8f;
                 case EnemyKind.LightLord:
-                case EnemyKind.ClockMaster: return enraged ? 0.42f : 0.7f;
+                case EnemyKind.ClockMaster:
+                case EnemyKind.SunGiant:
+                case EnemyKind.EndlessNight:
+                case EnemyKind.LightSelf: return enraged ? 0.42f : 0.7f;
                 default: return enraged ? 0.55f : 0.85f;
             }
         }
@@ -212,7 +280,13 @@ namespace SteamGame.Prototype
                     case EnemyKind.TwinSun:
                     case EnemyKind.TwinMoon: return _twin != null && _twin._downed;
                     case EnemyKind.LightLord:
-                    case EnemyKind.ClockMaster: return _phase >= 3;
+                    case EnemyKind.ClockMaster:
+                    case EnemyKind.DuskHunter:
+                    case EnemyKind.SunGiant:
+                    case EnemyKind.HungryShadow:
+                    case EnemyKind.EndlessNight:
+                    case EnemyKind.FirstChild:
+                    case EnemyKind.LightSelf: return _phase >= 3;
                     default: return _phase >= 2;
                 }
             }
@@ -225,6 +299,12 @@ namespace SteamGame.Prototype
             else if (pattern == Pattern.FlameDash) AimFlameDash();
             else if (pattern == Pattern.RewindDash) AimRewindDash();
             else if (pattern == Pattern.Judgment) BeginJudgment();
+            else if (pattern == Pattern.LongShot) AimLongShot();
+            else if (pattern == Pattern.ShadowCut) AimShadowCut();
+            else if (pattern == Pattern.Fists) AimFists();
+            else if (pattern == Pattern.Steal) AimSteal();
+            else if (pattern == Pattern.Jaws) AimJaws();
+            else if (pattern == Pattern.LightPath) AimLightPath();
         }
 
         /// <summary>
@@ -289,6 +369,33 @@ namespace SteamGame.Prototype
                     BeginReversal();
                     Enter(State.Attack, ReversalCastTime);
                     return 0f;
+                case Pattern.DuskVolley: StartVolley(); return Rest(1.6f);
+                case Pattern.LongShot: FireLongShot(); return Rest(0.6f);
+                case Pattern.ShadowCut: return StartShadowCut();
+                case Pattern.SunRoll: RollSun(); return Rest(1.2f);
+                case Pattern.Fists: SmashFists(); return Rest(1.4f);
+                case Pattern.Heat: RiseHeat(); return Rest(1.7f);
+                case Pattern.Pour:
+                    BeginPour();
+                    Enter(State.Attack, PourCastTime);
+                    return 0f;
+                case Pattern.Jaws: CloseJaws(); return Rest(1.1f);
+                case Pattern.Mire: SpreadMire(); return Rest(0.9f);
+                case Pattern.Tendrils: RaiseHands(); return Rest(1.1f);
+                case Pattern.Steal: StealNow(); return Rest(0.8f);
+                case Pattern.Fog: PushFog(); return Rest(0.9f);
+                case Pattern.Constellation: DrawConstellation(); return Rest(1.4f);
+                case Pattern.BlackMoon: ThrowBlackMoon(); return Rest(0.9f);
+                case Pattern.Footprints: return StartFootprints();
+                case Pattern.HaloRing: SpreadHaloRing(); return Rest(1f);
+                case Pattern.Reach: ReachLight(); return Rest(1.3f);
+                case Pattern.Foresight: StartForesight(); return Rest(ForesightStrikes * ForesightInterval + 0.4f);
+                case Pattern.Tomorrow: FireTomorrow(); return Rest(0.8f);
+                case Pattern.LightPath: return StartLightPath();
+                case Pattern.Prophecy:
+                    BeginProphecy();
+                    Enter(State.Attack, ProphecyTime);
+                    return 0f;
                 default: return Rest(0.5f);
             }
         }
@@ -304,6 +411,11 @@ namespace SteamGame.Prototype
                 case Pattern.Cage: return TickCage();
                 case Pattern.RewindDash: return TickRewindDash();
                 case Pattern.Reversal: return TickReversal();
+                case Pattern.ShadowCut: return TickShadowCut();
+                case Pattern.Pour: return TickPour();
+                case Pattern.Footprints: return TickFootprints();
+                case Pattern.LightPath: return TickLightPath();
+                case Pattern.Prophecy: return TickProphecy();
                 default: return Rest(0.5f);
             }
         }
