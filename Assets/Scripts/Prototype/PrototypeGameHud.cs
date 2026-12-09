@@ -610,6 +610,15 @@ namespace SteamGame.Prototype
         /// 너비 width인 것의 가운데 x를 화면 안에 들어오게 옮긴다. 화면 밖으로 완전히 나간 것(가리키는 곳이 멀리 있는 것)은
         /// 끌어오지 않고 그대로 둔다.
         /// </summary>
+        /// <summary>낱말 뒤에 붙일 "을" 또는 "를". 마지막 글자에 받침이 있으면 "을".</summary>
+        private static string ObjectParticle(string word)
+        {
+            if (string.IsNullOrEmpty(word)) return "를";
+            char last = word[word.Length - 1];
+            if (last < 0xAC00 || last > 0xD7A3) return "를";
+            return (last - 0xAC00) % 28 != 0 ? "을" : "를";
+        }
+
         private static float KeepOnScreen(float centerX, float width)
         {
             float half = width * 0.5f;
@@ -1111,7 +1120,9 @@ namespace SteamGame.Prototype
             float y = panel.y + Ui.U(16f);
             Ui.Text(cx, y, Spaced("한 판 클리어"), 9f, Ui.Alpha(Ui.Gold, appear), true, TextAnchor.UpperCenter);
             y += Ui.U(16f);
-            Ui.Text(cx, y, "시계탑을 넘었다", 24f, Ui.Alpha(Ui.TextColor, appear), true, TextAnchor.UpperCenter);
+            // 마지막으로 넘은 곳의 이름. 예전에는 3스테이지(시계탑)가 끝이었다.
+            string area = StageBuilder.AreaNameFor(_stage);
+            Ui.Text(cx, y, area + ObjectParticle(area) + " 넘었다", 24f, Ui.Alpha(Ui.TextColor, appear), true, TextAnchor.UpperCenter);
             y += Ui.U(38f);
             Ui.Fill(new Rect(panel.x + Ui.U(24f), y, panel.width - Ui.U(48f), Mathf.Max(1f, Mathf.Round(Ui.U(1f)))), Ui.Alpha(Ui.PanelEdge, appear * 2f));
             y += Ui.U(10f);
