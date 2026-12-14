@@ -105,7 +105,7 @@ def gatekeeper(p):
         for k in range(9):
             dx = (k - 4) * 5
             cv.ellipse(cx + dx * 1.4, gy - 2 - abs(dx) * 0.1, 2.5, 1.8, 'gstone', z=8, grp=30, bias=0.3)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def gatekeeper_frames():
@@ -214,7 +214,7 @@ def guardian(p):
         ey = hf[1] + math.sin(ca) * cl * 3.0 + (0 if p.taut else cl * cl * 0.06)
         cv.ellipse(ex, ey, 3.2, 3.2, 'iron', z=6.35, grp=14, bias=0.1)
         cv.ellipse(ex, ey, 1.6, 1.6, 'dark', z=6.36, grp=14, flat=1, ao=False)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def guardian_frames():
@@ -343,7 +343,7 @@ def twin(p, moon=False):
                 t = 0.3 + k * 0.2
                 cv.px(hf[0] + math.cos(wa) * L * t + nxv * 3, hf[1] + math.sin(wa) * L * t + nyv * 3, hexc('#ffd56a'), top=True)
     cv.ellipse(hf[0], hf[1], 2.3, 2.3, trim, z=6.4, grp=11, bias=0.1)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def twin_frames(moon):
@@ -441,7 +441,7 @@ def lightlord(p):
         a = k / 4 * TAU + p.spin * 2 + 0.4
         cv.line(s1[0] + math.cos(a) * 5, s1[1] + math.sin(a) * 5, s1[0] + math.cos(a) * (7 + p.glow * 3), s1[1] + math.sin(a) * (7 + p.glow * 3), hexc('#fff3c4'), top=True)
     cv.ellipse(hf[0], hf[1], 3.2, 3.2, 'lightarmor', z=6.4, grp=10, bias=0.2)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def lightlord_frames():
@@ -546,7 +546,7 @@ def clockknight(p):
             for t in range(6):
                 q = t / 5
                 cv.px(hf[0] + math.cos(wa) * L * q - nxv * off, hf[1] + math.sin(wa) * L * q - nyv * off, hexc('#5ae8ff' if k == 0 else '#2e323c'), top=False)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def clockknight_frames():
@@ -650,7 +650,7 @@ def clockmaster(p):
         sa = p.hands * 3
         cv.line(sx + 1.2, sy, sx + 1.2 + math.cos(sa) * 4, sy + math.sin(sa) * 8, hexc('#1b100a'), top=True)
         cv.ellipse(sx + 1.2, sy, 1.5, 1.5, 'glow_c', z=7.2, grp=15, flat=1, bias=0.4 + 0.5 * p.glow)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def clockmaster_frames():

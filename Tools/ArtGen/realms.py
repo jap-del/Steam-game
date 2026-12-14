@@ -99,7 +99,7 @@ def duskhunter(p):
         cv.capsule(pull[0], pull[1], tip[0], tip[1], 0.7, 0.7, 'wood', z=6.3, grp=12)
         cv.ellipse(tip[0], tip[1], 1.6, 1.6, 'glow_dusk', z=6.35, grp=12, flat=1, bias=0.3 + p.glow * 0.6)
     cv.ellipse(hf[0], hf[1], 2.4, 2.4, 'duskhood', z=6.4, grp=11)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def duskhunter_frames():
@@ -179,7 +179,7 @@ def sungiant(p):
         for k in range(5):
             dx = (k - 2) * 9
             cv.ellipse(hf[0] + dx, gy - 3 - abs(dx) * 0.05, 4, 3, 'canyon', z=8, grp=30 + k, bias=0.3)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def sungiant_frames():
@@ -236,7 +236,7 @@ def hungryshadow(p):
         cv.poly([(tx_ - 1.5, my + jaw - 0.5), (tx_ + 1.5, my + jaw - 0.5), (tx_, my + jaw - 4)], 'bone', z=3.6, grp=9, bevel=0)
     if p.jaw > 0.5:
         cv.ellipse(mx + 1, my, 4, jaw * 0.4, 'glow_hunger', z=3.55, grp=8, flat=1, bias=0.4)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def hungryshadow_frames():
@@ -296,7 +296,7 @@ def endlessnight(p):
     cx_, cy_ = hx - 1, hy - 15
     cv.ellipse(cx_, cy_, 8, 8, 'starlight', z=3.5, grp=8, flat=0.6, bias=-0.4 + 0.5 * p.glow)
     cv.erase_ellipse(cx_ + 4, cy_ - 2, 7, 7, zmax=3.55)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def endlessnight_frames():

@@ -160,7 +160,9 @@ class Canvas:
             self.px(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, color, top)
 
     # ---- render ----
-    def render(self, outline='#120a1a', ao_strength=2, outline_mode='ramp'):
+    def render(self, outline='#120a1a', ao_strength=2, outline_mode='ramp', polish=False, glow=None):
+        """polish (characters): stronger form shading, a thin cool rim light on the edges that face away from the
+        key light, and a selective outline that is lighter on the lit side and near black on the shadow side."""
         h, w = self.h, self.w
         img = np.zeros((h, w, 4), dtype=np.uint8)
         filled = self.ramp != ''
@@ -171,7 +173,7 @@ class Canvas:
             cols = RAMPS[rname]
             n = len(cols)
             s = self.shade.copy()
-            v = (s * 0.5 + 0.5)
+            v = (s * (0.6 if polish else 0.5) + 0.5)
             v = np.clip(v, 0, 1)
             if rname in EMISSIVE:
                 v = np.clip(s, 0, 1)
@@ -198,12 +200,64 @@ class Canvas:
                     continue
                 m = occl & (self.ramp == rname)
                 idx[m] = np.maximum(idx[m] - ao_strength, 0)
+        if polish:
+            # rim light: pixels on the right-hand and lower-right silhouette edge catch a back light
+            def nb(mask, dy, dx):
+                out = np.zeros((h, w), dtype=bool)
+                ys = slice(max(dy, 0), h + min(dy, 0))
+                yd = slice(max(-dy, 0), h + min(-dy, 0))
+                xs = slice(max(dx, 0), w + min(dx, 0))
+                xd = slice(max(-dx, 0), w + min(-dx, 0))
+                out[yd, xd] = mask[ys, xs]
+                return out
+            right_open = filled & ~nb(filled, 0, 1)
+            up_open = filled & ~nb(filled, -1, 0)
+            rim = right_open & (nb(filled, 1, 0) | nb(filled, -1, 0))
+            for rname in set(self.ramp[rim].tolist()):
+                if rname in EMISSIVE:
+                    continue
+                m = rim & (self.ramp == rname)
+                n = len(RAMPS[rname])
+                idx[m] = np.minimum(idx[m] + 2, n - 1)
+            # the very top edge gets one step of light from above
+            top = up_open & ~rim
+            for rname in set(self.ramp[top].tolist()):
+                if rname in EMISSIVE:
+                    continue
+                m = top & (self.ramp == rname)
+                n = len(RAMPS[rname])
+                idx[m] = np.minimum(idx[m] + 1, n - 1)
         for rname in set(self.ramp[filled].tolist()):
             m = self.ramp == rname
             cols = np.array(RAMPS[rname], dtype=np.uint8)
             img[m] = cols[idx[m]]
         for (x, y), c in self.decal.items():
             img[y, x] = c
+        if glow is None:
+            glow = polish
+        emis = np.zeros((h, w), dtype=bool)
+        if glow:
+            for rname in EMISSIVE:
+                emis |= self.ramp == rname
+            # glowing parts (eyes, runes, fire) light up the pixels right next to them
+            if emis.any():
+                ec = img[:, :, :3].astype(float)
+                acc = np.zeros((h, w, 3))
+                cnt = np.zeros((h, w))
+                for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    ys = slice(max(dy, 0), h + min(dy, 0))
+                    yd = slice(max(-dy, 0), h + min(-dy, 0))
+                    xs = slice(max(dx, 0), w + min(dx, 0))
+                    xd = slice(max(-dx, 0), w + min(-dx, 0))
+                    m = np.zeros((h, w), dtype=bool)
+                    m[yd, xd] = emis[ys, xs]
+                    c = np.zeros((h, w, 3))
+                    c[yd, xd] = ec[ys, xs]
+                    acc += c * m[..., None]
+                    cnt += m
+                near = (cnt > 0) & filled & ~emis
+                avg = acc[near] / cnt[near][:, None]
+                img[near, :3] = np.clip(img[near, :3] * 0.6 + avg * 0.4, 0, 255).astype(np.uint8)
         # outline
         alpha = img[:, :, 3] > 0
         if outline:
@@ -225,7 +279,22 @@ class Canvas:
             if outline_mode == 'ramp':
                 for y, x in zip(*np.nonzero(out)):
                     r = src_r[y, x]
-                    if r and r in RAMPS and r not in EMISSIVE:
+                    if glow and r in EMISSIVE:
+                        # a glowing part shines past its own edge
+                        c0 = RAMPS[r][0]
+                        img[y, x] = (int(c0[0] * 0.7), int(c0[1] * 0.7), int(c0[2] * 0.7), 255)
+                    elif r and r in RAMPS and r not in EMISSIVE and polish:
+                        # selective outline: the side facing the light (shape below or to the right) is a dark tone of
+                        # the part itself, the shadow side is almost black
+                        lit = (x + 1 < w and alpha[y, x + 1]) or (y + 1 < h and alpha[y + 1, x])
+                        if lit:
+                            c0 = RAMPS[r][min(1, len(RAMPS[r]) - 1)]
+                            k = 0.62
+                        else:
+                            c0 = RAMPS[r][0]
+                            k = 0.3
+                        img[y, x] = (int(c0[0] * k + oc[0] * (1 - k)), int(c0[1] * k + oc[1] * (1 - k)), int(c0[2] * k + oc[2] * (1 - k)), 255)
+                    elif r and r in RAMPS and r not in EMISSIVE:
                         c0 = RAMPS[r][0]
                         img[y, x] = (int(c0[0] * 0.45 + oc[0] * 0.55), int(c0[1] * 0.45 + oc[1] * 0.55), int(c0[2] * 0.45 + oc[2] * 0.55), 255)
                     elif r in EMISSIVE:

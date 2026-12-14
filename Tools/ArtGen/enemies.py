@@ -16,16 +16,16 @@ ramp('glow_c', ['#5ae8ff', '#d8ffff'], emissive=True)
 ramp('glow_y', ['#ffc23a', '#ffe98a', '#fffbe0'], emissive=True)
 ramp('dark', ['#07040c', '#0d0816', '#150d22'])
 
-ramp('brute', ['#26080f', '#44121c', '#661c28', '#8c2a34', '#b34043', '#d6675c', '#efa085'])
-ramp('stone_o', ['#2a1408', '#4a240e', '#6e3816', '#965020', '#bf6d2e', '#e0954a', '#f7c27a'])
+ramp('brute', ['#14060a', '#260b12', '#3d121b', '#581b24', '#77262e', '#9a3a3a', '#bd584c', '#d9806a'])
+ramp('stone_o', ['#150f0c', '#241a14', '#38291e', '#4e3a2a', '#684e36', '#866844', '#a68656', '#c4a670'])
 ramp('wood', ['#22140b', '#3a2414', '#573720', '#77502f', '#9a6c42', '#be8d5c'])
 ramp('straw', ['#3e2c10', '#6a4c1c', '#987028', '#c29a3c', '#e6c466', '#fbe8a4'])
 ramp('burlap', ['#2e2016', '#4c3624', '#6c5034', '#8f6e4a', '#b39168', '#d6b88e'])
-ramp('goblin', ['#10200c', '#1d3814', '#2e561c', '#447a26', '#62a033', '#8ac650', '#c0e88a'])
+ramp('goblin', ['#0a1209', '#121f10', '#1c3018', '#284420', '#365a2a', '#487236', '#628e48', '#82ac60'])
 ramp('pack', ['#1e140c', '#33231a', '#4e3828', '#6e5038', '#93704e'])
 ramp('bomb', ['#0c0c14', '#1a1a26', '#2c2c3e', '#45455c', '#6c6c88'])
-ramp('imp', ['#2a0828', '#4a1046', '#701a68', '#992a8c', '#c445b0', '#e47ad0', '#f8b8ea'])
-ramp('wing', ['#1e0620', '#360c36', '#541850', '#77276c', '#9a3a86'])
+ramp('imp', ['#120818', '#1e0e28', '#2e163c', '#402052', '#562c6a', '#6e3a84', '#8a4ea0', '#a86abc'])
+ramp('wing', ['#0c0512', '#180a22', '#261234', '#361a48', '#48245c', '#5c3070'])
 ramp('plume', ['#4a0c14', '#7a1420', '#a8202c', '#d23a3c', '#f07060'])
 ramp('cloth_b', ['#0e1424', '#1a2540', '#283a5e', '#38517e'])
 ramp('moss', ['#0e1c12', '#1a3220', '#2a4c2e', '#3e6a3c', '#5a8c4c', '#82b066'])
@@ -97,8 +97,8 @@ def brute(p):
     cv.capsule(hx - 1, hy - 2.6, hx + 5, hy - 1.8, 1.4, 1.2, 'brute', z=7.1, grp=5, bias=-0.1)
     brute_headgear(cv, hx, hy, p)
     # eyes
-    cv.px(hx + 2.5, hy - 1, hexc(S('eye', '#ffffff')), top=True)
-    cv.px(hx + 3.5, hy - 1, hexc(S('eye2', '#c9c2ff')), top=True)
+    cv.px(hx + 2.5, hy - 1, hexc(S('eye', '#ffd8a0')), top=True)
+    cv.px(hx + 3.5, hy - 1, hexc(S('eye2', '#ff5a32')), top=True)
     # jaw and tusks
     cv.ellipse(hx + 2.5, hy + 2.5, 3.6, 2.4, 'brute', z=7.3, grp=5, bias=-0.05)
     cv.px(hx + 4.5, hy + 1, hexc('#fff7e2'), top=True)
@@ -122,7 +122,7 @@ def brute(p):
         for k in range(3):
             cv.px(hx + 6 + k, hy + 1 - k * 2, hexc('#ddd6ee'), top=True)
     brute_body_marks(cv, tx, ty, hx, hy, shf, ef, hf, p)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def brute_headgear(cv, hx, hy, p):
@@ -259,7 +259,7 @@ def shooter(p):
             a = k / 6 * TAU + p.charge
             rr = 9 - p.charge * 1.5
             cv.px(bx + 2.5 + math.cos(a) * rr, by - 0.5 + math.sin(a) * rr, hexc('#fff3c0' if k % 2 else '#ffc04a'), top=True)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def shooter_crown(cv, bx, by, p):
@@ -376,7 +376,7 @@ def shieldman(p):
     cv.ellipse(tx + 4, ty - 6, 4.0, 3.0, 'iron', z=5.5, grp=8, bias=0.1)
     # shield arm + shield in front
     shield_board(cv, tx + 9 + p.shieldx, ty + 1 + p.shieldy, p)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def shield_helm(cv, hx, hy, tx, ty, p):
@@ -537,7 +537,7 @@ def bomber(p):
             cv.px(bx + 4, by - 6, hexc('#ff7a1a'), top=True)
             cv.px(bx + 3, by - 7.2, hexc('#ff7a1a'), top=True)
     cv.ellipse(hf[0], hf[1], 1.7, 1.7, 'goblin', z=6.3, grp=9, bias=0.05)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def bomber_headgear(cv, hx, hy, tx, ty, p, head):
@@ -730,7 +730,7 @@ def flyer(p):
     cv.capsule(bx - 3, by + 4, bx - 7, by + 7 + p.tail, 1.0, 0.6, 'imp', z=2.5, grp=2)
     cv.capsule(bx, by + 5.5, bx + 0.5, by + 8, 0.9, 0.9, S('feet', 'imp'), z=3.3, grp=3)
     cv.capsule(bx + 3, by + 5, bx + 3.5, by + 7.5, 0.9, 0.9, S('feet', 'imp'), z=3.3, grp=3)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def flyer_frames():
@@ -784,7 +784,7 @@ def dummy(p):
     # straw tuft on top
     for k in range(5):
         cv.line(hx - 3 + k * 1.5, hy - 6, hx - 4 + k * 2, hy - 9 - (k % 2), hexc('#e6c466'))
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def dummy_frames():

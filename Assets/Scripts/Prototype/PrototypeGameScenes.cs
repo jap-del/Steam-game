@@ -767,6 +767,8 @@ namespace SteamGame.Prototype
             int facing = _player.Facing;
             _player.SetHidden(true);
             _child = CutsceneActor.Create("Child", _sceneRoot.transform, "Player", feet, facing, 10);
+            _child.AddBlot(new Vector2(1.2f, 0.3f), new Color(0f, 0f, 0f, 0.45f));
+            _child.SetBlotAlpha(1f);
         }
 
         /// <summary>아이를 세우고, 쓰러진 보스를 바라보게 하고, 카메라가 둘을 담는다.</summary>

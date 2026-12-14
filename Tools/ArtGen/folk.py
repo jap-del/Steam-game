@@ -161,7 +161,7 @@ def draw_folk(p, elder=True, look=None):
         cv.capsule(hfx, hfy, hfx + math.sin(ang) * 3.0, hfy + math.cos(ang) * 3.0, 0.7, 0.6, 'skin', z=7.2, grp=8, bias=0.15)
     if p.get('open', 0):
         cv.capsule(hfx + 0.3, hfy + 0.4, hfx + 0.6, hfy - 2.8, 1.3, 1.1, 'skin', z=7.2, grp=8, bias=0.15)
-    return cv.render()
+    return cv.render(polish=True)
 
 
 def merchant_pack(cv, nx, ny, hx, hy, p):
