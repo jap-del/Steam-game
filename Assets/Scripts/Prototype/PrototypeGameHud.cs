@@ -212,10 +212,10 @@ namespace SteamGame.Prototype
             if (!shadowReady)
             {
                 // 분신이 아직 나타나지 않았다. 칸 아래에 얼마나 찼는지 보여 준다.
-                float barTop = slotTop + slot + Ui.U(12f);
+                float barTop = slotTop + slot + Ui.U(14f);
                 float barWidth = slot * 3f + slotGap * 2f;
                 Ui.Bar(new Rect(left, barTop, barWidth, Ui.U(3f)), _player.ShadowFill, Ui.Accent, Ui.Alpha(Ui.Ink, 0.8f));
-                Ui.Text(left, barTop + Ui.U(5f), "분신이 깨어나는 중", 9f, Ui.Alpha(Ui.TextDim, 0.9f));
+                Ui.Text(left, barTop + Ui.U(7f), "분신이 깨어나는 중", 9f, Ui.Alpha(Ui.TextDim, 0.9f));
             }
         }
 
@@ -722,10 +722,11 @@ namespace SteamGame.Prototype
             for (int i = 0; i < _shopItems.Count; i++)
             {
                 ShopItem item = _shopItems[i];
-                Vector2 above = item.Position + Vector2.up * 1.55f;
+                // 물건이 진열대 위에 떠 있으므로 이름표는 그 위에 단다.
+                Vector2 above = item.Position + Vector2.up * 2.6f;
                 if (item.Sold)
                 {
-                    DrawWorldTag(above, "판매 완료", null, Color.white, null, false, 0.5f);
+                    DrawWorldTag(above, "판매 완료", null, Color.white, null, false, 0.85f);
                     continue;
                 }
 
@@ -745,13 +746,13 @@ namespace SteamGame.Prototype
             {
                 DifficultyLevel level = Difficulty.Levels[i];
                 bool near = i == _nearDifficultyDoor;
-                Rect tag = DrawWorldTag(_layout.DifficultyDoors[i] + Vector2.up * 3f, level.Title, "난이도", level.DoorColor, null, near);
+                Rect tag = DrawWorldTag(_layout.DifficultyDoors[i] + Vector2.up * 3.8f, level.Title, "난이도", level.DoorColor, null, near);
                 if (near) DrawPrompt(tag, level.Description, InteractKey, "이 난이도로 시작");
             }
 
             if (_layout.HasEventDoor)
             {
-                DrawWorldTag(_layout.EventDoor + Vector2.up * 3f, "이벤트의 문", "잠겨 있다", Ui.TextDim, null, false, 0.75f);
+                DrawWorldTag(_layout.EventDoor + Vector2.up * 3.8f, "이벤트의 문", "잠겨 있다", Ui.TextDim, null, false, 0.75f);
             }
 
             if (_layout.HasAltar)

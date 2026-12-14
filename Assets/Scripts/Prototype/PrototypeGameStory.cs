@@ -17,11 +17,12 @@ namespace SteamGame.Prototype
     /// 장면의 대본은 코루틴(IEnumerator)이다. Unity의 코루틴 대신 여기서 프레임마다 한 걸음씩 돌려서(SceneTask),
     /// 건너뛸 때 바로 멈추고 정리할 수 있게 했다.
     ///
-    /// 그림자 닻: 3-3의 태엽 기사를 쓰러뜨리면 같은 순간을 되풀이하게 하던 태엽이 더는 감기지 않는다.
-    /// 그래서 그 뒤로는 쓰러져도 판의 처음으로 돌아가지 않고, 3-4 입구에 내려진 닻(검게 물든 태엽 열쇠)에서 다시 시작한다.
-    /// 닻에 처음 닿은 때(그 방에 들어온 때)의 체력, 골드, 강화로 돌아간다. 걸린 시간과 그림자 조각은 이어진다.
+    /// 그림자 닻: 3-3의 태엽 기사를 쓰러뜨리면 기사의 태엽 열쇠가 그림자에 닿아 검게 물든다.
+    /// 3-6을 깨고 4스테이지 마을(거점)에 들어가면 아이가 그 열쇠를 마을에 꽂는다. 이것이 그림자 닻이고, 판에 하나뿐이다.
+    /// 그 뒤로는 4스테이지, 5스테이지, 6스테이지 어디에서 쓰러져도 판의 처음이 아니라 4스테이지 마을에서 다시 시작한다.
+    /// 마을에 들어온 때의 체력, 골드, 강화로 돌아간다(마을의 제단에서 강화를 받았으면 그것도 남는다). 걸린 시간과 그림자 조각은 이어진다.
+    /// 1-1에서 3-6 사이에 쓰러지면 예전처럼 첫 거점에서 처음부터 한다.
     /// 닻은 판과 함께 저장되므로, 게임을 껐다가 이어해도 남는다(RunSave.cs). 판이 끝나면 지워진다.
-    /// 나중에 4스테이지 이후가 생기면 스테이지마다 X-1과 X-4에도 닻이 내려진다.
     /// </summary>
     public sealed partial class PrototypeGame
     {
@@ -35,10 +36,18 @@ namespace SteamGame.Prototype
         /// <summary>컷신이 뜬 직후에 누른 키는 받지 않는다. 공격하다가 그대로 넘겨 버리지 않게.</summary>
         private const float DialogueInputDelay = 0.35f;
         private const float SceneBarSlide = 0.4f;
+        /// <summary>대사가 써지는 동안 글자 몇 개마다 똑똑 소리를 낼지, 그 크기.</summary>
+        private const int LineBlipEvery = 3;
+        private const float LineBlipVolume = 0.12f;
+        /// <summary>보스 컷신에서 화면 가장자리를 덮는 어둠의 색과 짙기.</summary>
+        private static readonly Color SpotlightColor = new Color(0.02f, 0.012f, 0.05f, 1f);
+        private const float SpotlightStrength = 0.8f;
         /// <summary>그림자는 언제나 2초 늦다.</summary>
         private const float EchoDelay = 2f;
-        /// <summary>3스테이지(멈춘 시계탑). 이 스테이지의 3-3을 넘으면 그림자 닻이 생긴다.</summary>
-        private const int AnchorStartStage = 3;
+        /// <summary>그림자 닻이 내려지는 마을의 스테이지. 3-6 다음의 4스테이지 거점이다.</summary>
+        private const int AnchorStage = 4;
+        /// <summary>닻은 마을 입구, 아이가 들어선 자리 조금 앞에 꽂힌다(마을 사람들이 그쪽을 보고 서 있다).</summary>
+        private const float AnchorOffset = 2.1f;
         private const float NoticeLifetime = 2.6f;
 
         private static readonly Vector2 AnchorSize = new Vector2(0.75f, 1.125f);
@@ -97,6 +106,15 @@ namespace SteamGame.Prototype
         private string _lineSpeaker;
         private string _lineText = "";
         private float _lineAt;
+        /// <summary>지금 대사의 초상화 그림 이름(Portrait_...). 없으면 null.</summary>
+        private string _linePortrait;
+        private int _lineBlipAt;
+        /// <summary>컷신 위 검은 띠에 쓰는 제목(지역 · 보스). 없으면 null.</summary>
+        private string _sceneTitle;
+        /// <summary>이 방에서 쓰러진 보스의 이름(쌍둥이면 둘을 묶은 이름). 컷신 제목에 쓴다.</summary>
+        private string _fallenTitle;
+        /// <summary>보스 컷신 동안 화면 가장자리를 어둡게 덮는 조명.</summary>
+        private CinematicSpotlight _spotlight;
 
         /// <summary>곧 시작할 컷신. 보스가 쓰러지는 연출이 끝나기를 기다리는 중이다. 기다리는 동안에는 문이 열리지 않는다.</summary>
         private string _pendingScene;
@@ -158,6 +176,7 @@ namespace SteamGame.Prototype
             _sceneFade = 0f;
             _sceneOnEnd = null;
             _lineActive = false;
+            _sceneTitle = null;
             _sceneSide.Clear();
             _sceneRoot = new GameObject("Cutscene");
             _sceneFocus = new GameObject("Focus").transform;
@@ -211,6 +230,9 @@ namespace SteamGame.Prototype
             _sceneFade = 0f;
             _child = null;
             _shadow = null;
+            _sceneTitle = null;
+            if (_spotlight != null) _spotlight.Release();
+            _spotlight = null;
 
             if (_sceneRoot != null) Destroy(_sceneRoot);
             _sceneRoot = null;
@@ -242,6 +264,7 @@ namespace SteamGame.Prototype
             if (SceneRunning) EndScene(false);
             _pendingScene = null;
             _fallen.Clear();
+            _fallenTitle = null;
             _anchor = null;
             _hubFolk.Clear();
         }
@@ -254,18 +277,34 @@ namespace SteamGame.Prototype
 
         // ---- 대본에서 쓰는 걸음들 ----
 
-        /// <summary>대사 한 줄. 다 읽고 넘길 때까지 기다린다. speaker가 null이면 장면 설명.</summary>
-        private IEnumerator Say(string speaker, string text)
+        /// <summary>
+        /// 대사 한 줄. 다 읽고 넘길 때까지 기다린다. speaker가 null이면 장면 설명.
+        /// sheet는 말하는 인물의 그림 판 이름이다. 이름만으로 초상화를 못 찾을 때(마을 사람) 쓴다.
+        /// </summary>
+        private IEnumerator Say(string speaker, string text, string sheet = null)
         {
             _lineSpeaker = speaker;
             _lineText = text ?? "";
             _lineAt = Time.unscaledTime;
             _lineActive = true;
+            _linePortrait = string.IsNullOrEmpty(speaker) ? null : PortraitFor(speaker, sheet);
+            _lineBlipAt = 0;
             Sfx.Play(Sound.Tick, 0.4f);
             yield return null;
 
             while (true)
             {
+                // 인물의 말이 써지는 동안 글자 몇 개마다 작게 똑똑 소리를 낸다.
+                if (!string.IsNullOrEmpty(speaker))
+                {
+                    int shown = LineVisibleChars();
+                    if (shown < _lineText.Length && shown - _lineBlipAt >= LineBlipEvery)
+                    {
+                        _lineBlipAt = shown;
+                        if (_lineText[shown - 1] != ' ') Sfx.Play(Sound.Tick, LineBlipVolume);
+                    }
+                }
+
                 bool canPress = Time.unscaledTime - _sceneOpenedAt >= DialogueInputDelay && Time.unscaledTime - _lineAt >= 0.12f;
                 if (canPress && DialogueAdvancePressed())
                 {
@@ -293,7 +332,7 @@ namespace SteamGame.Prototype
         private IEnumerator SayBy(CutsceneActor who, string speaker, string text)
         {
             if (who != null) who.Play("talk");
-            yield return Say(speaker, text);
+            yield return Say(speaker, text, who != null ? who.Sheet : null);
             if (who != null) who.Play("idle");
         }
 
@@ -349,7 +388,7 @@ namespace SteamGame.Prototype
         private static bool DialogueAdvancePressed()
         {
             // 자동 테스트에서는 누르지 않아도 넘어간다.
-            if (SmokeHooks.AutoDialogue) return true;
+            if (SmokeHooks.AutoDialogue) return !SmokeHooks.HoldDialogue;
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
             {
@@ -390,6 +429,32 @@ namespace SteamGame.Prototype
             return Mathf.Clamp(Mathf.FloorToInt(since * DialogueCharsPerSecond) + 1, 0, length);
         }
 
+        /// <summary>
+        /// 말하는 사람의 초상화 그림 이름. 아이, 마을 노인, 보스는 이름으로 찾고,
+        /// 그 밖의 사람은 그 인물의 그림 판으로 찾는다. 초상화가 없으면 null.
+        /// </summary>
+        private static string PortraitFor(string speaker, string sheet)
+        {
+            string name = null;
+            if (speaker == ChildName) name = "Player";
+            else if (speaker == ElderName) name = "Elder";
+            else
+            {
+                foreach (EnemyKind kind in System.Enum.GetValues(typeof(EnemyKind)))
+                {
+                    if (Enemy.NameOf(kind) == speaker)
+                    {
+                        name = kind.ToString();
+                        break;
+                    }
+                }
+            }
+            if (name == null) name = sheet;
+            if (string.IsNullOrEmpty(name)) return null;
+            string portrait = "Portrait_" + name;
+            return ArtLibrary.Get(portrait) != null ? portrait : null;
+        }
+
         // ---- 이야기 사건 ----
 
         /// <summary>
@@ -411,17 +476,21 @@ namespace SteamGame.Prototype
             fallen.Play(art != null && art.TryGetClip("down", out clip) ? "down" : "recover");
             fallen.SetTint(new Color(0.72f, 0.72f, 0.8f, 1f));
             _fallen.Add(fallen);
+            bool twin = enemy.Kind == EnemyKind.TwinSun || enemy.Kind == EnemyKind.TwinMoon;
+            _fallenTitle = twin ? "쌍둥이 수문장" : enemy.BossName;
         }
 
         /// <summary>방의 보스를 모두 쓰러뜨렸다. 그 방의 장면이 있으면 쓰러지는 연출 뒤에 띄운다.</summary>
         private void OnBossesDefeated()
         {
+            // 굴러오던 해나 내려치던 주먹처럼 보스가 남긴 공격은 보스와 함께 사라진다.
+            Hazard.ClearAll();
             string id = Story.BossScene(_stage, _room);
             bool queued = QueueScene(id, SceneDelayAfterBoss, SceneGroundWait);
-            // 이미 본 장면이라 컷신이 없으면, 닻이 내려졌다는 것만 알려 준다.
+            // 이미 본 장면이라 컷신이 없으면, 열쇠를 얻었다는 것만 알려 준다.
             if (!queued && id == Story.ClockKnight && _player != null)
             {
-                ShowNotice("그림자 닻이 내려졌다", Ui.Accent);
+                ShowNotice("검게 물든 태엽 열쇠를 얻었다", Ui.Accent);
             }
         }
 
@@ -431,6 +500,10 @@ namespace SteamGame.Prototype
             if (_layout != null && _layout.Type == RoomType.Hub && _stage == 2)
             {
                 QueueScene(Story.FirstHub, SceneDelayOnEnter, SceneGroundWait);
+            }
+            if (_anchor != null && RoomHasAnchor())
+            {
+                QueueScene(Story.AnchorHub, SceneDelayOnEnter, SceneGroundWait);
             }
         }
 
@@ -444,12 +517,10 @@ namespace SteamGame.Prototype
 
         // ---- 그림자 닻 ----
 
-        /// <summary>지금 방에 그림자 닻이 내려지는지. 3-4, 그리고 앞으로 생길 4스테이지부터는 X-1과 X-4.</summary>
+        /// <summary>지금 방에 그림자 닻이 내려지는지. 4스테이지 마을(거점) 한 곳뿐이다.</summary>
         private bool RoomHasAnchor()
         {
-            if (_layout == null || _layout.Type == RoomType.Hub) return false;
-            if (_stage == AnchorStartStage) return _room == 4;
-            return _stage > AnchorStartStage && (_room == 1 || _room == 4);
+            return _layout != null && _layout.Type == RoomType.Hub && _stage == AnchorStage && _room == 0;
         }
 
         /// <summary>
@@ -460,13 +531,27 @@ namespace SteamGame.Prototype
         {
             if (!RoomHasAnchor()) return;
 
-            _anchorFeet = _layout.PlayerSpawn + Vector2.right * 1.8f;
+            _anchorFeet = _layout.PlayerSpawn + Vector2.right * AnchorOffset;
             _anchor = PrototypeArt.CreateBox("ShadowAnchor", parent, FeetToCenter(_anchorFeet, AnchorSize), AnchorSize, AnchorColor, 2);
             PixelSprites.Dress(_anchor, "WindKey", AnchorSize);
+            // 닻 둘레에 보랏빛이 천천히 숨 쉰다.
+            SpriteRenderer glow = HazardArt.Create("AnchorGlow", _anchor.transform, Vector2.zero, new Vector2(2.4f, 2.6f), HazardArt.Glow, Ui.Alpha(ShadowGlow, 0.35f), 1);
+            glow.gameObject.AddComponent<LampFlicker>();
 
+            WriteAnchorCheckpoint();
+            // 마을에 처음 들어온 때는 열쇠를 꽂는 장면이 알려 준다. 장면을 이미 봤으면 글로만 알린다.
+            if (announce && Story.Seen(Story.AnchorHub)) ShowNotice("그림자 닻을 내렸다", Ui.Accent);
+        }
+
+        /// <summary>
+        /// 지금 상태를 그림자 닻으로 적는다. 닻이 있는 마을에 들어왔을 때, 그리고 그 마을의 제단에서 강화를 받았을 때 부른다.
+        /// 그래서 닻으로 돌아와도 마을에서 받은 강화가 남고, 제단은 이미 쓴 채로 있다.
+        /// </summary>
+        private void WriteAnchorCheckpoint()
+        {
+            if (_anchor == null || !RoomHasAnchor()) return;
             RunSaveData data = BuildSaveData();
             if (data != null) RunSave.WriteCheckpoint(data);
-            if (announce) ShowNotice("그림자 닻에 닿았다", Ui.Accent);
         }
 
         /// <summary>쓰러졌지만 그림자 닻이 있다. 닻에 닿았던 때로 돌아간다. 걸린 시간과 그림자 조각은 이어진다.</summary>
@@ -506,11 +591,16 @@ namespace SteamGame.Prototype
             float edge = Mathf.Max(1f, Mathf.Round(Ui.U(1f)));
 
             if (_sceneFade > 0.001f) Ui.Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, _sceneFade));
+            // 검은 띠 안쪽으로 그늘이 번져서 띠의 경계가 딱딱하지 않다.
+            float soft = Mathf.Round(Ui.U(28f));
+            Ui.FadeDown(new Rect(0f, bar, Screen.width, soft), new Color(0f, 0f, 0f, 0.5f * eased));
+            Ui.FadeUp(new Rect(0f, Screen.height - bar - soft, Screen.width, soft), new Color(0f, 0f, 0f, 0.5f * eased));
             Ui.Fill(new Rect(0f, 0f, Screen.width, bar), Color.black);
             Ui.Fill(new Rect(0f, Screen.height - bar, Screen.width, bar), Color.black);
             Ui.Band(new Rect(0f, bar, Screen.width, edge), Ui.Alpha(Ui.Accent, 0.45f * eased * (1f - _sceneFade)));
             Ui.Band(new Rect(0f, Screen.height - bar - edge, Screen.width, edge), Ui.Alpha(Ui.Accent, 0.45f * eased * (1f - _sceneFade)));
 
+            if (!string.IsNullOrEmpty(_sceneTitle) && bar > Ui.U(12f)) DrawSceneTitle(bar);
             if (_lineActive) DrawSceneLine(bar);
 
             // 아래 띠에 넘기기와 건너뛰기 안내.
@@ -536,6 +626,41 @@ namespace SteamGame.Prototype
             }
         }
 
+        /// <summary>위쪽 검은 띠 가운데의 제목: 지역 이름과 보스 이름. 띠가 내려온 뒤 천천히 떠오른다.</summary>
+        private void DrawSceneTitle(float bar)
+        {
+            float age = Time.unscaledTime - _sceneOpenedAt;
+            float alpha = Mathf.Clamp01((age - 0.45f) / 0.7f) * (1f - _sceneFade);
+            if (alpha <= 0.01f) return;
+            float slide = 1f - Mathf.Pow(1f - Mathf.Clamp01((age - 0.45f) / 0.9f), 3f);
+
+            string area = StageBuilder.AreaNameFor(_stage);
+            int split = _sceneTitle.IndexOf('|');
+            string left = split >= 0 ? _sceneTitle.Substring(0, split) : area;
+            string right = split >= 0 ? _sceneTitle.Substring(split + 1) : _sceneTitle;
+
+            float cx = Screen.width * 0.5f;
+            float cy = Mathf.Round(bar * 0.5f);
+            GUIStyle leftStyle = Ui.Style(9f, false, TextAnchor.MiddleLeft);
+            GUIStyle rightStyle = Ui.Style(10f, true, TextAnchor.MiddleLeft);
+            float leftWidth = Ui.Measure(left, leftStyle).x;
+            float rightWidth = Ui.Measure(right, rightStyle).x;
+            float gap = Ui.U(12f);
+            float total = leftWidth + gap + rightWidth;
+            float x = Mathf.Round(cx - total * 0.5f);
+            float rowHeight = Ui.U(16f);
+            Ui.Label(new Rect(x, cy - rowHeight * 0.5f, leftWidth + Ui.U(4f), rowHeight), left, leftStyle, Ui.Alpha(Ui.TextDim, 0.85f * alpha), 0f);
+            float dot = Mathf.Max(2f, Mathf.Round(Ui.U(3f)));
+            Ui.Fill(new Rect(Mathf.Round(x + leftWidth + gap * 0.5f - dot * 0.5f), Mathf.Round(cy - dot * 0.5f), dot, dot), Ui.Alpha(Ui.Accent, alpha));
+            Ui.Label(new Rect(x + leftWidth + gap, cy - rowHeight * 0.5f, rightWidth + Ui.U(4f), rowHeight), right, rightStyle, Ui.Alpha(Ui.Gold, alpha), 0f);
+
+            // 제목 양옆으로 가는 선이 뻗어 나간다.
+            float lineLength = Ui.U(56f) * slide;
+            float thickness = Mathf.Max(1f, Mathf.Round(Ui.U(1f)));
+            Ui.Fill(new Rect(x - Ui.U(12f) - lineLength, cy, lineLength, thickness), Ui.Alpha(Ui.Accent, 0.6f * alpha));
+            Ui.Fill(new Rect(x + total + Ui.U(12f), cy, lineLength, thickness), Ui.Alpha(Ui.Accent, 0.6f * alpha));
+        }
+
         private void DrawSceneLine(float bar)
         {
             float now = Time.unscaledTime;
@@ -547,7 +672,14 @@ namespace SteamGame.Prototype
 
             float width = Mathf.Round(Mathf.Min(Screen.width - Ui.U(40f), Ui.U(560f)));
             float height = Mathf.Round(Ui.U(narration ? 64f : 84f));
+            // 초상화가 있으면 액자가 들어갈 만큼 판을 키운다.
+            if (!narration && PortraitSprite(_linePortrait) != null)
+            {
+                height = Mathf.Max(height, PortraitFrameSize(height) + Mathf.Round(Ui.U(20f)));
+            }
             var panel = new Rect(Mathf.Round((Screen.width - width) * 0.5f), Mathf.Round(Screen.height - bar - Ui.U(16f) - height), width, height);
+            // 컷신 대사창은 거의 불투명하게: 뒤의 벽돌이나 금줄 무늬가 글자 뒤로 비치지 않게 한다.
+            Ui.Fill(panel, Ui.Alpha(Ui.Ink, 0.88f), Ui.U(4f));
             Ui.Panel(panel, 1f);
 
             float pad = Ui.U(16f);
@@ -560,15 +692,28 @@ namespace SteamGame.Prototype
             }
             else
             {
-                bool child = _lineSpeaker == "아이";
+                bool child = _lineSpeaker == ChildName;
                 Color nameColor = child ? DialogueChildColor : Ui.Gold;
+
+                // 말하는 사람의 초상화: 판 왼쪽의 액자 안에. 말이 써지는 동안 살짝 들썩인다.
+                float textLeft = panel.x + pad;
+                Sprite portrait = PortraitSprite(_linePortrait);
+                if (portrait != null)
+                {
+                    float frameSize = PortraitFrameSize(panel.height);
+                    float bob = complete ? 0f : Mathf.Round(Mathf.Abs(Mathf.Sin(now * 13f)) * Ui.U(1.5f));
+                    var frame = new Rect(Mathf.Round(panel.x + Ui.U(10f)), Mathf.Round(panel.y + (panel.height - frameSize) * 0.5f), frameSize, frameSize);
+                    DrawPortrait(frame, portrait, nameColor, appear, bob);
+                    textLeft = frame.xMax + Ui.U(12f);
+                }
+
                 GUIStyle nameStyle = Ui.Style(10f, true, TextAnchor.MiddleLeft);
                 float nameWidth = Ui.Measure(_lineSpeaker, nameStyle).x + Ui.U(16f);
-                var namePill = new Rect(Mathf.Round(panel.x + pad - Ui.U(6f)), Mathf.Round(panel.y - Ui.U(9f)), Mathf.Round(nameWidth), Mathf.Round(Ui.U(18f)));
+                var namePill = new Rect(Mathf.Round(textLeft - Ui.U(6f)), Mathf.Round(panel.y - Ui.U(9f)), Mathf.Round(nameWidth), Mathf.Round(Ui.U(18f)));
                 Ui.Pill(namePill, Ui.Alpha(Ui.Ink, 0.95f), Ui.Alpha(nameColor, 0.9f));
                 Ui.Label(new Rect(namePill.x + Ui.U(8f), namePill.y, namePill.width - Ui.U(8f), namePill.height), _lineSpeaker, nameStyle, nameColor, 0f);
 
-                var inner = new Rect(panel.x + pad, panel.y + Ui.U(18f), panel.width - pad * 2f, panel.height - Ui.U(26f));
+                var inner = new Rect(textLeft, panel.y + Ui.U(18f), panel.xMax - pad - textLeft, panel.height - Ui.U(26f));
                 GUIStyle style = Ui.Style(12f, false, TextAnchor.UpperLeft, true);
                 Ui.Label(inner, VisibleLine(style, inner.width, shown), style, Ui.Alpha(Ui.TextColor, appear), 1f);
             }
@@ -579,6 +724,51 @@ namespace SteamGame.Prototype
                 float blink = 0.55f + 0.45f * Mathf.Sin(now * 6f);
                 Ui.Text(panel.xMax - Ui.U(12f), panel.yMax - Ui.U(8f), "▶", 8f, Ui.Alpha(Ui.Accent, blink), true, TextAnchor.LowerRight);
             }
+        }
+
+        private static Sprite PortraitSprite(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            ArtSheet sheet = ArtLibrary.Get(name);
+            return sheet != null && sheet.FrameCount > 0 ? sheet.Frame(0) : null;
+        }
+
+        /// <summary>
+        /// 초상화 액자 크기(화면 픽셀). 48픽셀 초상화를 정수 배로 키워서 픽셀이 고르게 보이게 한다.
+        /// 액자 안쪽 여백(테두리 두 겹)만큼 더한다.
+        /// </summary>
+        private static float PortraitFrameSize(float panelHeight)
+        {
+            const float source = 48f;
+            float inset = Mathf.Max(2f, Mathf.Round(Ui.U(3f)));
+            float wanted = panelHeight - Mathf.Round(Ui.U(20f)) - inset * 2f;
+            float k = Mathf.Max(1f, Mathf.Round(wanted / source));
+            return source * k + inset * 2f;
+        }
+
+        /// <summary>액자: 어두운 바탕, 말하는 사람 색의 은은한 빛과 테두리, 안에 초상화.</summary>
+        private static void DrawPortrait(Rect frame, Sprite portrait, Color tint, float alpha, float bob)
+        {
+            float line = Mathf.Max(1f, Mathf.Round(Ui.U(1f)));
+            float inset = Mathf.Max(2f, Mathf.Round(Ui.U(3f)));
+            float radius = Ui.U(3f);
+            Ui.Fill(new Rect(frame.x, frame.y + Ui.U(2f), frame.width, frame.height), Ui.Alpha(Ui.Ink, 0.6f * alpha), radius);
+            Ui.Fill(frame, Ui.Alpha(new Color(0.03f, 0.02f, 0.06f, 1f), 0.96f * alpha), radius);
+            Ui.Glow(new Rect(frame.x - frame.width * 0.1f, frame.y + frame.height * 0.15f, frame.width * 1.2f, frame.height * 1.1f), Ui.Alpha(tint, 0.22f * alpha));
+
+            Rect inner = new Rect(frame.x + inset, frame.y + inset, frame.width - inset * 2f, frame.height - inset * 2f);
+            Texture2D texture = portrait.texture;
+            Rect source = portrait.textureRect;
+            var uv = new Rect(source.x / texture.width, source.y / texture.height, source.width / texture.width, source.height / texture.height);
+            Color previous = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.BeginGroup(inner);
+            GUI.DrawTextureWithTexCoords(new Rect(0f, -bob, inner.width, inner.height), texture, uv, true);
+            GUI.EndGroup();
+            GUI.color = previous;
+
+            Ui.Border(frame, Ui.Alpha(tint, 0.85f * alpha), line, radius);
+            Ui.Border(new Rect(frame.x + line * 2f, frame.y + line * 2f, frame.width - line * 4f, frame.height - line * 4f), Ui.Alpha(tint, 0.25f * alpha), line, radius * 0.5f);
         }
     }
 }

@@ -16,10 +16,17 @@ import realms
 import statics
 import folk
 import village
+import title
+import variants
+import shop
+import scenery
+import terrain
+import portraits
 from px import recolor
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets'))
 OUT = os.path.join(ROOT, 'Resources', 'Art')
+PPU_ART = 32.0
 CATALOG = os.path.join(ROOT, 'Scripts', 'Prototype', 'ArtCatalog.cs')
 PPU = 32
 MAX_W = 2048
@@ -338,6 +345,35 @@ def write_catalog():
         write_meta(CATALOG, SCRIPT_META)
 
 
+def write_scenery_lights():
+    """Where the lamps, fires and glowing crystals sit in the gate and prop pictures, in units from the bottom centre."""
+    path = os.path.join(ROOT, 'Scripts', 'Prototype', 'SceneryLights.cs')
+    lines = ['using UnityEngine;', '', 'namespace SteamGame.Prototype', '{', '    /// <summary>',
+             '    /// 문과 바닥 소품 그림에서 불빛이 나는 곳(횃불, 등불, 빛나는 수정). 그림 아래 가운데에서 잰 유닛 거리.',
+             '    /// 그림 생성 도구(Tools/ArtGen/scenery.py)가 그림과 함께 만든다.', '    /// </summary>',
+             '    public static class SceneryLights', '    {', '        public static Vector2[] For(string name)', '        {',
+             '            switch (name)', '            {']
+    table = {}
+    for look, pts in scenery.GATE_LIGHTS.items():
+        table['Gate_' + look] = (pts, scenery.GATE_W, scenery.GATE_H)
+    sizes = {k: v.shape for k, v in scenery.all_props().items()}
+    for key, pts in scenery.PROP_LIGHTS.items():
+        name = 'Prop_' + key
+        h, w = sizes[name][:2]
+        table[name] = (pts, w, h)
+    for name in sorted(table):
+        pts, w, h = table[name]
+        if not pts:
+            continue
+        vs = ', '.join('new Vector2(%s, %s)' % (fmt((x - w / 2.0) / PPU_ART), fmt((h - y) / PPU_ART)) for x, y in pts)
+        lines.append('                case "%s": return new[] { %s };' % (name, vs))
+    lines += ['                default: return System.Array.Empty<Vector2>();', '            }', '        }', '    }', '}']
+    with open(path, 'w') as f:
+        f.write('\n'.join(lines) + '\n')
+    if not os.path.exists(path + '.meta'):
+        write_meta(path, SCRIPT_META)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     folder = os.path.join(ROOT, 'Resources', 'Art')
@@ -352,21 +388,32 @@ def main():
     sf = {k: [recolor(f, sm) for f in v] for k, v in pf.items()}
     export_character('PlayerShadow', sf, PLAYER_ORDER, piv, player_attack_clip)
 
-    for name, (fn, (cx, gy)) in list(enemies.ALL.items()) + list(bosses.ALL.items()) + list(realms.ALL.items()):
-        fr = fn()
-        if name == 'Flyer':
+    def enemy_pivot(name, fr, cx, gy):
+        if name.split('_')[0] == 'Flyer':
             # Flies: centre the drawing on the collider (0.6 tall) instead of standing on its feet.
             a = fr['idle'][0][..., 3] > 0
             ys = np.where(a.any(axis=1))[0]
             mid = (ys.min() + ys.max() + 1) / 2.0
             h = fr['idle'][0].shape[0]
-            piv = (cx + 0.5, h - (mid + 0.3 * PPU))
-        elif name == 'LightLord':
+            return (cx + 0.5, h - (mid + 0.3 * PPU))
+        if name == 'LightLord':
             # Hovers: keep the drawn gap under the robe.
-            piv = (cx + 0.5, fr['idle'][0].shape[0] - (gy + 1))
-        else:
-            piv = feet_pivot(fr['idle'], cx)
-        export_character(name, fr, ENEMY_ORDER, piv)
+            return (cx + 0.5, fr['idle'][0].shape[0] - (gy + 1))
+        return feet_pivot(fr['idle'], cx)
+
+    for name, (fn, (cx, gy)) in list(enemies.ALL.items()) + list(bosses.ALL.items()) + list(realms.ALL.items()):
+        fr = fn()
+        export_character(name, fr, ENEMY_ORDER, enemy_pivot(name, fr, cx, gy))
+
+    # The same monsters dressed for each later region (Brute_Clock and so on).
+    for kind in variants.KINDS:
+        cx, gy = enemies.ALL[kind][1]
+        base = enemies.ALL[kind][0]()
+        for reg in variants.ORDER:
+            fr = variants.frames(kind, reg)
+            name = kind + '_' + reg
+            # Keep the base pivot so a halo or flame above the head does not move the feet.
+            export_character(name, fr, ENEMY_ORDER, enemy_pivot(kind, base, cx, gy))
 
     for name, (fn, (cx, gy)) in folk.ALL.items():
         fr = fn()
@@ -374,6 +421,32 @@ def main():
 
     for name, fn in village.ALL.items():
         export_static(name, fn())
+
+    for name, fn in title.ALL.items():
+        export_static(name, fn())
+
+    for name, fn in shop.ALL.items():
+        export_static(name, fn())
+
+    # Region scenery: gates and props stand on their bottom edge, backs tile from their bottom-left corner.
+    for name, img in scenery.all_gates().items():
+        export_static(name, img, (img.shape[1] / 2.0, 0.0))
+    for name, img in scenery.all_props().items():
+        export_static(name, img, (img.shape[1] / 2.0, 0.0))
+    for name, img in scenery.all_backs().items():
+        export_static(name, img, (0.0, 0.0))
+    write_scenery_lights()
+
+    # Region terrain in final colours: tiled fills and tops (centre pivot), platform ends hang off their left edge.
+    for name, img in terrain.all_terrain().items():
+        if name.startswith('PlatEnd_'):
+            export_static(name, img, (0.0, img.shape[0] / 2.0))
+        else:
+            export_static(name, img)
+
+    # Dialogue portraits cut from each speaker's idle drawing.
+    for name, img in portraits.all_portraits().items():
+        export_static(name, img)
 
     targets = {'Stone': 200, 'Cap': 212, 'Glass': 190}
     for name, fn in statics.ALL.items():

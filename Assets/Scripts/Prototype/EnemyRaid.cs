@@ -66,27 +66,27 @@ namespace SteamGame.Prototype
         }
 
         /// <summary>보스 이름. 등장 연출과 체력 막대에 쓴다.</summary>
-        public string BossName
+        public string BossName => NameOf(Kind);
+
+        /// <summary>보스 종류의 이름. 컷신 대사창의 초상화를 고를 때도 쓴다. 보스가 아니면 빈 글자.</summary>
+        public static string NameOf(EnemyKind kind)
         {
-            get
+            switch (kind)
             {
-                switch (Kind)
-                {
-                    case EnemyKind.MidBoss: return "성채의 문지기";
-                    case EnemyKind.Boss: return "봉인의 수호자";
-                    case EnemyKind.TwinSun: return "해의 수문장";
-                    case EnemyKind.TwinMoon: return "달의 수문장";
-                    case EnemyKind.LightLord: return "백광의 군주";
-                    case EnemyKind.ClockKnight: return "태엽 기사";
-                    case EnemyKind.ClockMaster: return "시계탑의 주인";
-                    case EnemyKind.DuskHunter: return "노을 사냥꾼";
-                    case EnemyKind.SunGiant: return "해를 붙드는 거인";
-                    case EnemyKind.HungryShadow: return "굶주린 그림자";
-                    case EnemyKind.EndlessNight: return "끝나지 않는 밤";
-                    case EnemyKind.FirstChild: return "첫 번째 해의 아이";
-                    case EnemyKind.LightSelf: return "빛의 나";
-                    default: return "";
-                }
+                case EnemyKind.MidBoss: return "성채의 문지기";
+                case EnemyKind.Boss: return "봉인의 수호자";
+                case EnemyKind.TwinSun: return "해의 수문장";
+                case EnemyKind.TwinMoon: return "달의 수문장";
+                case EnemyKind.LightLord: return "백광의 군주";
+                case EnemyKind.ClockKnight: return "태엽 기사";
+                case EnemyKind.ClockMaster: return "시계탑의 주인";
+                case EnemyKind.DuskHunter: return "노을 사냥꾼";
+                case EnemyKind.SunGiant: return "해를 붙드는 거인";
+                case EnemyKind.HungryShadow: return "굶주린 그림자";
+                case EnemyKind.EndlessNight: return "끝나지 않는 밤";
+                case EnemyKind.FirstChild: return "첫 번째 해의 아이";
+                case EnemyKind.LightSelf: return "빛의 나";
+                default: return "";
             }
         }
 

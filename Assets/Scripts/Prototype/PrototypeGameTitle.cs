@@ -4,7 +4,8 @@ using UnityEngine;
 namespace SteamGame.Prototype
 {
     /// <summary>
-    /// 메인 화면. Play를 누르면 첫 거점 위에 뜬다. 이어하기(저장된 판이 있을 때), 새 게임, 키 설정, 소리, 끝내기.
+    /// 메인 화면. Play를 누르면 뜬다. 이어하기(저장된 판이 있을 때), 새 게임, 키 설정, 소리, 끝내기.
+    /// 게임 방과 떨어진 곳에 따로 지은 무대(TitleStage)를 카메라가 비추므로, 메뉴 뒤로 게임 화면이 보이지 않는다.
     /// 저장된 판이 있으면 새 게임은 한 번 더 눌러야 시작한다(저장이 지워진다).
     /// 일시 정지 메뉴의 "메인 화면으로"로도 돌아온다. 그러면 지금 방의 진행은 방에 들어온 때로 돌아간다.
     /// </summary>
@@ -28,6 +29,8 @@ namespace SteamGame.Prototype
         private float _titleShownAt = -10f;
         /// <summary>키 설정 화면에서 뒤로 가면 돌아갈 화면(일시 정지 메뉴나 메인 화면).</summary>
         private MenuScreen _menuReturn = MenuScreen.Pause;
+        /// <summary>메인 화면이 떠 있는 동안만 있는 무대.</summary>
+        private TitleStage _titleStage;
 
         /// <summary>메인 화면이 떠 있거나, 메인 화면에서 연 키 설정 화면인지.</summary>
         private bool OnTitle => _menu == MenuScreen.Title || (_menu == MenuScreen.Keys && _menuReturn == MenuScreen.Title);
@@ -56,6 +59,31 @@ namespace SteamGame.Prototype
             Time.timeScale = 0f;
             Feel.CancelFreeze();
             MusicPlayer.Play(MusicTrack.Hub);
+            ShowTitleStage();
+        }
+
+        /// <summary>메인 화면 무대를 짓고 카메라를 그리로 옮긴다. 게임 방은 그대로 두지만 화면에 들어오지 않는다.</summary>
+        private void ShowTitleStage()
+        {
+            if (_titleStage == null) _titleStage = TitleStage.Create();
+            if (_camera == null) _camera = Camera.main;
+            if (_camera != null) _camera.backgroundColor = TitleStage.SkyColor;
+            if (_follow == null) return;
+            _follow.MinX = -100000f;
+            _follow.MaxX = 100000f;
+            _follow.Target = _titleStage.Focus;
+            _follow.ResetZoom(6.5f);
+            _follow.SnapToTarget();
+        }
+
+        /// <summary>메인 화면 무대를 걷고 카메라를 지금 방으로 돌려놓는다. 새 판이나 이어하기는 방을 새로 지으면서 다시 맞춘다.</summary>
+        private void HideTitleStage()
+        {
+            if (_titleStage == null) return;
+            Destroy(_titleStage.gameObject);
+            _titleStage = null;
+            if (_camera != null) _camera.backgroundColor = StageBuilder.BackgroundFor(_stage);
+            if (_player != null && _layout != null) SetUpCamera(_player.transform);
         }
 
         private void UpdateTitleMenu()
@@ -145,15 +173,9 @@ namespace SteamGame.Prototype
 
             if (_hudRepaint)
             {
-                // 뒤에 깔린 거점을 어둡게 덮고, 아래쪽을 더 어둡게 해서 메뉴가 잘 보이게 한다.
-                Ui.Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.02f, 0.01f, 0.05f, 0.62f * alpha));
-                Ui.FadeDown(new Rect(0f, 0f, Screen.width, Screen.height * 0.4f), Ui.Alpha(Ui.Ink, 0.45f * alpha));
-                for (int k = 0; k < 4; k++)
-                {
-                    // 아래로 갈수록 몇 겹씩 더 어둡게 덮는다.
-                    float from = Screen.height * (0.5f + k * 0.1f);
-                    Ui.Fill(new Rect(0f, from, Screen.width, Screen.height - from), new Color(0.01f, 0f, 0.03f, 0.1f * alpha));
-                }
+                // 무대는 검은 화면에서 밝아지며 나타난다. 제목 글자 뒤의 하늘만 살짝 어둡게 해서 글자가 잘 보이게 한다.
+                if (alpha < 1f) Ui.Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0f, 0f, 0f, 1f - alpha));
+                Ui.FadeDown(new Rect(0f, 0f, Screen.width, Screen.height * 0.42f), Ui.Alpha(Ui.Ink, 0.35f * alpha));
 
                 float cx = Screen.width * 0.5f;
                 float titleY = Screen.height * 0.25f;
@@ -212,6 +234,12 @@ namespace SteamGame.Prototype
             float edge = Mathf.Max(1f, Mathf.Round(Ui.U(1f)));
             bool armed = Time.unscaledTime <= _menuArmedUntil;
 
+            // 메뉴 뒤를 부드럽게 어둡게 해서 해와 하늘이 밝아도 글자가 잘 보이게 한다.
+            float listHeight = count * (itemHeight + gap) + (_titleItems.Contains(TitleItem.Continue) ? continueExtra : 0f);
+            var shade = new Rect(left - Ui.U(90f), top - Ui.U(34f), width + Ui.U(180f), listHeight + Ui.U(68f));
+            Ui.Glow(shade, Ui.Alpha(Ui.Ink, 0.85f * alpha));
+            Ui.Glow(Grow(new Rect(left, top, width, listHeight), Ui.U(14f)), Ui.Alpha(Ui.Ink, 0.55f * alpha));
+
             float y = top;
             for (int i = 0; i < count; i++)
             {
@@ -255,7 +283,8 @@ namespace SteamGame.Prototype
 
                 if (kind == TitleItem.Continue)
                 {
-                    Ui.Text(item.center.x, item.y + itemHeight - Ui.U(3f), SaveSummary(_titleSave), 8f, Ui.Alpha(Ui.Gold, 0.85f * itemAlpha), false, TextAnchor.UpperCenter);
+                    Color summary = selected ? new Color(1f, 0.96f, 0.86f, 1f) : Ui.Gold;
+                    Ui.Text(item.center.x, item.y + itemHeight - Ui.U(3f), SaveSummary(_titleSave), 8f, Ui.Alpha(summary, 0.9f * itemAlpha), true, TextAnchor.UpperCenter);
                 }
                 else if (kind == TitleItem.Sound)
                 {

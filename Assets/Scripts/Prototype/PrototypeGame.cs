@@ -19,7 +19,7 @@ namespace SteamGame.Prototype
     /// 6-6의 빛의 나를 쓰러뜨리고 문으로 나가면 클리어 화면이 나오고 첫 거점으로 돌아간다.
     /// Play를 누르면 메인 화면(PrototypeGameTitle.cs)이 먼저 뜨고, 새 게임이나 이어하기를 고른다.
     /// 판의 진행은 방에 들어갈 때마다 저장된다(RunSave.cs). 방은 판의 씨앗으로 만들어서 이어해도 같은 방이 나온다.
-    /// 보스를 쓰러뜨리거나 큰 사건이 있으면 인물이 움직이는 짧은 컷신이 나오고, 3-3을 넘으면 그림자 닻(체크포인트)이 생긴다
+    /// 보스를 쓰러뜨리거나 큰 사건이 있으면 인물이 움직이는 짧은 컷신이 나오고, 3-6을 넘어 4스테이지 마을에 들어가면 그림자 닻(체크포인트)이 생긴다
     /// (PrototypeGameStory.cs, PrototypeGameScenes.cs).
     /// </summary>
     public sealed partial class PrototypeGame : MonoBehaviour
@@ -71,14 +71,12 @@ namespace SteamGame.Prototype
         private static readonly float[] IntroHeartbeats = { 0.15f, 0.7f, 1.15f, 1.45f };
         private const float BossBarFillTime = 0.7f;
 
-        private static readonly Color DoorLockedColor = new Color(0.45f, 0.2f, 0.2f, 1f);
         private static readonly Color DoorOpenColor = new Color(0.3f, 0.9f, 0.5f, 1f);
         private static readonly Color GoldColor = new Color(1f, 0.85f, 0.3f, 1f);
         private static readonly Color PlateIdleColor = new Color(0.2f, 0.4f, 0.5f, 1f);
         private static readonly Color PlatePressedColor = new Color(0.4f, 0.95f, 1f, 1f);
         private static readonly Color ShardColor = new Color(0.72f, 0.6f, 1f, 1f);
         private static readonly Color EventDoorLockedColor = new Color(0.3f, 0.3f, 0.36f, 1f);
-        private static readonly Vector2 HubDoorSize = new Vector2(1.6f, 2.6f);
         private static readonly Vector2 AltarSize = new Vector2(1.2f, 1.2f);
         private static readonly Color DenyColor = new Color(1f, 0.4f, 0.4f, 1f);
         private static readonly Color BossVignetteColor = new Color(0f, 0f, 0f, 1f);
@@ -110,7 +108,10 @@ namespace SteamGame.Prototype
             /// <summary>null이면 체력 회복 물약이다.</summary>
             public Upgrade Upgrade;
             public bool Sold;
+            /// <summary>진열대 위에 떠 있는 물건 그림. 팔리면 어둡게 한다.</summary>
             public SpriteRenderer Pedestal;
+            /// <summary>물건 뒤의 빛 번짐. 팔리면 끈다.</summary>
+            public SpriteRenderer Glow;
         }
 
         /// <summary>퍼즐방의 발판 하나.</summary>
@@ -124,11 +125,21 @@ namespace SteamGame.Prototype
         private readonly List<Enemy> _enemies = new List<Enemy>();
         private readonly List<Popup> _popups = new List<Popup>();
         private readonly List<ShopItem> _shopItems = new List<ShopItem>();
+        /// <summary>상점방의 떠돌이 상인. 상점방에만 있다.</summary>
+        private CutsceneActor _merchant;
+        private string _merchantPose;
+        private float _merchantBowUntil;
+        private static readonly Color PotionGlow = new Color(1f, 0.4f, 0.45f, 0.38f);
+        private static readonly Color CrystalGlow = new Color(0.5f, 0.8f, 1f, 0.38f);
+        private static readonly Color ShardGlow = new Color(0.75f, 0.5f, 1f, 0.42f);
+        private static readonly Color LampGlow = new Color(1f, 0.78f, 0.42f, 0.2f);
         private readonly List<Plate> _plates = new List<Plate>();
         private GameObject _root;
         private StageLayout _layout;
         private PlayerController _player;
         private SpriteRenderer _door;
+        /// <summary>출구 문. 지역마다 생김새가 다르고, 방을 깨면 창살이 걷히며 열린다.</summary>
+        private Gate _gate;
         /// <summary>지금 방의 보스들. 쌍둥이 수문장은 둘이다.</summary>
         private readonly List<Enemy> _bosses = new List<Enemy>();
         /// <summary>보스 기믹의 힌트. 실패할수록 구체적으로 바뀐다.</summary>
@@ -353,10 +364,10 @@ namespace SteamGame.Prototype
             UpdateHub();
 
             bool doorOpen = IsDoorOpen();
-            _door.color = doorOpen ? DoorOpenColor : DoorLockedColor;
+            if (_gate != null) _gate.SetOpen(doorOpen);
             Feel.SetVignette(_bossEnraged ? RageVignetteColor : BossVignetteColor, _bosses.Count == 0 ? 0f : (_bossEnraged ? 0.75f : 0.55f));
 
-            Vector2 toDoor = _player.Position - (Vector2)_door.transform.position;
+            Vector2 toDoor = _player.Position - (_layout.ExitPosition + Vector2.up * 1.3f);
             if (doorOpen && Mathf.Abs(toDoor.x) < 1.1f && Mathf.Abs(toDoor.y) < 2f)
             {
                 _roomCleared = true;
@@ -436,6 +447,8 @@ namespace SteamGame.Prototype
         {
             RunSaveData data = BuildSaveData();
             if (data != null) RunSave.Write(data);
+            // 그림자 닻이 있는 마을에서 제단 강화를 받으면 닻에도 적는다. 닻으로 돌아와도 강화가 남는다.
+            WriteAnchorCheckpoint();
         }
 
         /// <summary>지금 판의 저장 내용. 저장할 판이 없으면(첫 거점, 클리어 화면) null. 그림자 닻도 같은 내용을 쓴다.</summary>
@@ -474,8 +487,7 @@ namespace SteamGame.Prototype
             for (int i = 0; i < _shopItems.Count && i < 31; i++)
             {
                 if ((data.SoldMask & (1 << i)) == 0) continue;
-                _shopItems[i].Sold = true;
-                if (_shopItems[i].Pedestal != null) _shopItems[i].Pedestal.color = new Color(0.25f, 0.25f, 0.3f, 1f);
+                MarkSold(_shopItems[i]);
             }
             if (data.AltarUsed)
             {
@@ -536,6 +548,7 @@ namespace SteamGame.Prototype
             _enemies.Clear();
             _popups.Clear();
             _shopItems.Clear();
+            _merchant = null;
             _plates.Clear();
             _choices = null;
             _bosses.Clear();
@@ -586,9 +599,8 @@ namespace SteamGame.Prototype
             BuildShop(parent);
             BuildPlates(parent);
 
-            Vector2 doorSize = new Vector2(1.6f, 2.6f);
-            _door = PrototypeArt.CreateBox("ExitDoor", parent, FeetToCenter(_layout.ExitPosition, doorSize), doorSize, DoorLockedColor, 1);
-            PixelSprites.Dress(_door, "Door", doorSize);
+            _gate = Gate.Create("ExitDoor", parent, _layout.ExitPosition, StageBuilder.Look, StageBuilder.GateOpenColor, true, StageBuilder.LampColor);
+            _door = _gate.Frame;
 
             SetUpCamera(playerGo.transform);
             BuildHub(parent);
@@ -1124,6 +1136,7 @@ namespace SteamGame.Prototype
         private void BuildShop(Transform parent)
         {
             if (_layout.Type != RoomType.Shop || _layout.ShopSlots.Count == 0) return;
+            BuildShopStall(parent);
 
             // 첫 자리는 항상 체력 회복, 나머지는 무작위 강화. 마지막 강화는 그림자 조각으로 산다.
             List<Upgrade> upgrades = UpgradePool.Pick(Stats, _layout.ShopSlots.Count - 1);
@@ -1150,12 +1163,72 @@ namespace SteamGame.Prototype
                     continue;
                 }
 
-                Vector2 size = new Vector2(1f, 1f);
-                Color color = item.Upgrade == null ? new Color(0.9f, 0.35f, 0.4f, 1f) : new Color(0.5f, 0.75f, 1f, 1f);
-                item.Pedestal = PrototypeArt.CreateBox("ShopItem", parent, FeetToCenter(item.Position, size), size, color, 2);
+                // 진열대 하나에 물건 하나. 물건은 진열대 위에 떠서 빛난다.
+                var standSize = new Vector2(1.25f, 0.875f);
+                SpriteRenderer stand = PrototypeArt.CreateBox("ShopStand", parent, FeetToCenter(item.Position, standSize), standSize, Color.white, 3);
+                PixelSprites.Dress(stand, "ShopStand", standSize);
+
+                Vector2 size = new Vector2(0.9f, 0.9f);
+                Vector2 hover = item.Position + new Vector2(0f, standSize.y + 0.55f);
+                Color glow = item.Upgrade == null ? PotionGlow : (item.PaysShards ? ShardGlow : CrystalGlow);
+                item.Glow = HazardArt.Create("ShopGlow", parent, hover, new Vector2(1.9f, 1.9f), HazardArt.Soft, glow, 4);
+                item.Glow.gameObject.AddComponent<LampFlicker>();
+                Color color = item.Upgrade == null ? new Color(0.95f, 0.4f, 0.45f, 1f) : (item.PaysShards ? new Color(0.78f, 0.6f, 1f, 1f) : new Color(0.55f, 0.8f, 1f, 1f));
+                item.Pedestal = PrototypeArt.CreateBox("ShopItem", parent, hover, size, color, 5);
                 PixelSprites.Dress(item.Pedestal, item.Upgrade == null ? "Potion" : "Crystal", size);
+                item.Pedestal.gameObject.AddComponent<HoverBob>();
                 _shopItems.Add(item);
             }
+        }
+
+        /// <summary>상인의 천막: 줄무늬 차양, 선반, 등불, 깔개. 물건 셋 뒤에 걸친다. 상인은 천막 오른쪽, 출구 앞에 선다.</summary>
+        private void BuildShopStall(Transform parent)
+        {
+            float left = _layout.ShopSlots[0].x;
+            float right = _layout.ShopSlots[_layout.ShopSlots.Count - 1].x;
+            float center = (left + right) * 0.5f;
+            float ground = _layout.ShopSlots[0].y;
+
+            var stallSize = new Vector2(15f, 6.25f);
+            SpriteRenderer stall = PrototypeArt.CreateBox("ShopStall", parent, new Vector2(center, ground + stallSize.y * 0.5f), stallSize, Color.white, -8);
+            PixelSprites.Dress(stall, "ShopStall", stallSize);
+            var rugSize = new Vector2(14f, 0.3125f);
+            SpriteRenderer rug = PrototypeArt.CreateBox("ShopRug", parent, new Vector2(center, ground + rugSize.y * 0.5f - 0.06f), rugSize, Color.white, 2);
+            PixelSprites.Dress(rug, "ShopRug", rugSize);
+
+            // 차양에 매단 등불 셋(그림의 96, 240, 384픽셀)이 둘레를 따뜻하게 비춘다.
+            float stallLeft = center - stallSize.x * 0.5f;
+            float lampY = ground + stallSize.y - 79f / ArtLibrary.PixelsPerUnit;
+            float[] lamps = { 96f, 240f, 384f };
+            for (int i = 0; i < lamps.Length; i++)
+            {
+                var at = new Vector2(stallLeft + lamps[i] / ArtLibrary.PixelsPerUnit, lampY);
+                SpriteRenderer light = HazardArt.Create("ShopLamp", parent, at, new Vector2(3.6f, 3.6f), HazardArt.Glow, LampGlow, -7);
+                light.gameObject.AddComponent<LampFlicker>();
+            }
+
+            // 상인은 천막 안 오른쪽 끝, 마지막 물건과 기둥 사이에 선다.
+            _merchant = CutsceneActor.Create("Merchant", parent, "Merchant", new Vector2(right + 1.85f, ground), -1, 7);
+            _merchantPose = null;
+        }
+
+        /// <summary>상인은 손님이 물건 앞에 서면 물건 이야기를 하고, 사 가면 고개 숙여 인사한다.</summary>
+        private void UpdateMerchant()
+        {
+            if (_merchant == null) return;
+            string pose = Time.time < _merchantBowUntil ? "bow" : (_nearItem != null ? "talk" : "idle");
+            if (pose == _merchantPose) return;
+            _merchantPose = pose;
+            if (pose == "bow") _merchant.Restart(pose);
+            else _merchant.Play(pose);
+            if (_player != null) _merchant.FaceTowards(_player.Position.x);
+        }
+
+        private static void MarkSold(ShopItem item)
+        {
+            item.Sold = true;
+            if (item.Pedestal != null) item.Pedestal.color = new Color(0.25f, 0.25f, 0.3f, 0.7f);
+            if (item.Glow != null) item.Glow.enabled = false;
         }
 
         private void SpendShards(int amount)
@@ -1167,6 +1240,7 @@ namespace SteamGame.Prototype
 
         private void UpdateShop()
         {
+            UpdateMerchant();
             _nearItem = null;
             for (int i = 0; i < _shopItems.Count; i++)
             {
@@ -1212,11 +1286,12 @@ namespace SteamGame.Prototype
 
             if (_nearItem.PaysShards) SpendShards(_nearItem.Price);
             else _gold -= _nearItem.Price;
-            _nearItem.Sold = true;
-            _nearItem.Pedestal.color = new Color(0.25f, 0.25f, 0.3f, 1f);
+            MarkSold(_nearItem);
+            _merchantBowUntil = Time.time + 1.2f;
             if (_nearItem.Upgrade == null) _player.Heal(2);
             else _nearItem.Upgrade.Apply(Stats, _player);
-            ShowPopup(above, _nearItem.Title + " 구매", new Color(0.6f, 1f, 0.7f, 1f));
+            // "판매 완료" 이름표와 겹치지 않게 그 위에 띄운다.
+            ShowPopup(_nearItem.Position + Vector2.up * 3.4f, _nearItem.Title + " 구매", new Color(0.6f, 1f, 0.7f, 1f));
             Sfx.Play(Sound.Buy);
             _nearItem = null;
             SaveRun();
@@ -1229,19 +1304,20 @@ namespace SteamGame.Prototype
             if (_layout.Type != RoomType.Hub) return;
 
             // 첫 거점에는 닿아서 나가는 문이 없다. 난이도 문으로 들어가야 판이 시작된다.
-            if (!_layout.HasExit) _door.enabled = false;
+            if (!_layout.HasExit && _gate != null) _gate.gameObject.SetActive(false);
 
+            // 난이도 문은 늘 열려 있고, 소용돌이가 그 난이도의 색으로 빛난다.
             for (int i = 0; i < _layout.DifficultyDoors.Count && i < Difficulty.Levels.Length; i++)
             {
-                SpriteRenderer door = PrototypeArt.CreateBox("DifficultyDoor", parent, FeetToCenter(_layout.DifficultyDoors[i], HubDoorSize), HubDoorSize, Difficulty.Levels[i].DoorColor, 1);
-                PixelSprites.Dress(door, "Door", HubDoorSize);
+                Gate door = Gate.Create("DifficultyDoor", parent, _layout.DifficultyDoors[i], StageBuilder.Look, Difficulty.Levels[i].DoorColor, false, StageBuilder.LampColor);
+                door.SetOpen(true);
             }
 
             if (_layout.HasEventDoor)
             {
-                // 이벤트나 DLC가 생기면 여는 문. 지금은 잠겨 있다.
-                SpriteRenderer eventDoor = PrototypeArt.CreateBox("EventDoor", parent, FeetToCenter(_layout.EventDoor, HubDoorSize), HubDoorSize, EventDoorLockedColor, 1);
-                PixelSprites.Dress(eventDoor, "Door", HubDoorSize);
+                // 이벤트나 DLC가 생기면 여는 문. 지금은 창살로 잠겨 있다.
+                Gate eventDoor = Gate.Create("EventDoor", parent, _layout.EventDoor, StageBuilder.Look, EventDoorLockedColor, true, StageBuilder.LampColor);
+                eventDoor.SetOpen(false);
             }
 
             if (_layout.HasAltar)
@@ -1450,7 +1526,17 @@ namespace SteamGame.Prototype
                 OnBossesDefeated();
             }
 
-            if (enemy.IsBoss) Feel.BossDied(enemy.transform.position, enemy.BaseColor);
+            if (enemy.IsBoss)
+            {
+                Feel.BossDied(enemy.transform.position, enemy.BaseColor);
+                // 쓰러지는 보스 뒤에서 빛살이 터지며 천천히 돈다.
+                if (_root != null)
+                {
+                    Color rays = Color.Lerp(enemy.BaseColor, Color.white, 0.55f);
+                    rays.a = 0.5f;
+                    Cinematics.Rays(_root.transform, enemy.transform.position, rays, enemy.IsFinalBoss ? 13f : 10f, 2.4f);
+                }
+            }
             else Feel.EnemyDied(enemy.transform.position, enemy.BaseColor);
 
             if (_enemies.Count == 0 && _player != null)

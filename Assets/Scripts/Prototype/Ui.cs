@@ -265,6 +265,17 @@ namespace SteamGame.Prototype
             DrawTinted(rect, _fadeDown, color);
         }
 
+        /// <summary>아래가 진하고 위로 갈수록 투명해지는 띠. 화면 아래쪽 검은 띠 위로 번지는 그늘에 쓴다.</summary>
+        public static void FadeUp(Rect rect, Color color)
+        {
+            if (color.a <= 0.003f) return;
+            if (_fadeDown == null) _fadeDown = BuildGradient(false);
+            Color previous = GUI.color;
+            GUI.color = color;
+            GUI.DrawTextureWithTexCoords(rect, _fadeDown, new Rect(0f, 1f, 1f, -1f), true);
+            GUI.color = previous;
+        }
+
         /// <summary>가운데가 진하고 양옆으로 갈수록 투명해지는 가로 띠.</summary>
         public static void Band(Rect rect, Color color)
         {

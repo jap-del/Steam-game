@@ -64,6 +64,16 @@ namespace SteamGame.Prototype
             return hazard;
         }
 
+        /// <summary>방에 남은 공격 예고와 공격을 모두 지운다. 보스가 모두 쓰러지면 남은 공격이 컷신에 멈춰 보이거나 플레이어를 때리지 않게.</summary>
+        public static void ClearAll()
+        {
+            Hazard[] hazards = Object.FindObjectsByType<Hazard>(FindObjectsSortMode.None);
+            for (int i = 0; i < hazards.Length; i++)
+            {
+                if (hazards[i] != null) Destroy(hazards[i].gameObject);
+            }
+        }
+
         /// <summary>안쪽에 direction 쪽으로 흐르는 화살표를 띄운다. 길만 보여 주는 예고에 쓴다.</summary>
         public Hazard ShowDirection(int direction)
         {
@@ -247,6 +257,17 @@ namespace SteamGame.Prototype
     {
         private static Sprite _chevron;
         private static Sprite _soft;
+        private static Sprite _glow;
+
+        /// <summary>둥글게 퍼지는 빛 번짐. 가운데가 가장 밝고 바깥으로 갈수록 부드럽게 사라진다. 등불, 횃불, 문빛에 쓴다.</summary>
+        public static Sprite Glow
+        {
+            get
+            {
+                if (_glow == null) _glow = Build("HazardGlow", GlowAlpha, 64);
+                return _glow;
+            }
+        }
 
         /// <summary>오른쪽을 가리키는 꺾쇠 화살표. 가로세로 1유닛이다. 가로 크기를 음수로 주면 왼쪽을 가리킨다.</summary>
         public static Sprite Chevron
@@ -292,9 +313,8 @@ namespace SteamGame.Prototype
 
         private delegate float AlphaAt(float u, float v);
 
-        private static Sprite Build(string name, AlphaAt alphaAt)
+        private static Sprite Build(string name, AlphaAt alphaAt, int size = 32)
         {
-            const int size = 32;
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
             texture.filterMode = FilterMode.Bilinear;
             texture.wrapMode = TextureWrapMode.Clamp;
@@ -322,6 +342,14 @@ namespace SteamGame.Prototype
             float line = 0.8f - 0.55f * fromCenter;
             float distance = Mathf.Abs(u - line);
             return Mathf.Clamp01((0.17f - distance) * 20f) * Mathf.Clamp01((1f - fromCenter) * 12f);
+        }
+
+        private static float GlowAlpha(float u, float v)
+        {
+            float dx = u * 2f - 1f;
+            float dy = v * 2f - 1f;
+            float fade = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+            return fade * fade * (0.6f + 0.4f * fade);
         }
 
         private static float SoftAlpha(float u, float v)

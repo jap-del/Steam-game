@@ -26,6 +26,8 @@ namespace SteamGame.Prototype
 
         /// <summary>보스가 쓰러진 장면에서 화면 끝과 가장 바깥 인물 사이에 남길 여백(쓰러진 몸의 절반 너비 포함).</summary>
         private const float FallenFrameMargin = 2f;
+        /// <summary>쓰러진 보스를 데려가는 빛기둥의 굵기(유닛).</summary>
+        private const float PillarWidth = 2.6f;
         /// <summary>도입 장면의 마을 무대가 놓이는 곳. 방과 겹치지 않게 아주 아래쪽이다.</summary>
         private static readonly Vector2 VillageOrigin = new Vector2(0f, -400f);
         /// <summary>꺼지지 않는 한낮의 하늘.</summary>
@@ -35,6 +37,9 @@ namespace SteamGame.Prototype
         private static readonly Color ShadowGlow = new Color(0.72f, 0.5f, 1f, 0.85f);
         /// <summary>빛의 병사가 두르는 빛.</summary>
         private static readonly Color SoldierGlow = new Color(1f, 0.92f, 0.6f, 0.38f);
+
+        /// <summary>마을 사람 그림. 옷과 머리(두건, 밀짚모자, 올림머리, 후드)가 다르다.</summary>
+        private static readonly string[] FolkSheets = { "Villager", "Villager2", "Villager3", "Villager4" };
 
         /// <summary>컷신의 아이와 그림자. 컷신 동안만 있다.</summary>
         private CutsceneActor _child;
@@ -51,6 +56,7 @@ namespace SteamGame.Prototype
             {
                 case Story.Intro: return IntroScene();
                 case Story.FirstHub: return FirstHubScene();
+                case Story.AnchorHub: return AnchorHubScene();
                 case "1-3": return GatekeeperScene();
                 case "1-6": return GuardianScene();
                 case "2-3": return TwinsScene();
@@ -98,8 +104,8 @@ namespace SteamGame.Prototype
             _child = CutsceneActor.Create("Child", set, "Player", o + new Vector2(13f, 0f), 1, 10);
             _shadow = MakeShadow(set, o + new Vector2(11.8f, 0f), 1, 0.72f);
             CutsceneActor elder = CutsceneActor.Create("Elder", set, "Elder", o + new Vector2(8.2f, 0f), 1, 8);
-            CutsceneActor neighbor = CutsceneActor.Create("Villager", set, "Villager", o + new Vector2(4.6f, 0f), 1, 7);
-            CutsceneActor passerby = CutsceneActor.Create("Villager", set, "Villager", o + new Vector2(18.4f, 0f), -1, 7);
+            CutsceneActor neighbor = CutsceneActor.Create("Villager", set, "Villager3", o + new Vector2(4.6f, 0f), 1, 7);
+            CutsceneActor passerby = CutsceneActor.Create("Villager", set, "Villager2", o + new Vector2(18.4f, 0f), -1, 7);
 
             _sceneFade = 1f;
             SnapFocus(o + new Vector2(12f, 0f), 0.82f);
@@ -248,7 +254,9 @@ namespace SteamGame.Prototype
             int[] facings = { -1, -1, 1 };
             for (int i = 0; i < xs.Length; i++)
             {
-                CutsceneActor person = CutsceneActor.Create("Villager", parent, "Villager", new Vector2(xs[i], ground), facings[i], 7);
+                // 사람마다 옷과 머리가 다르다. 스테이지마다 서 있는 사람도 조금씩 바뀐다.
+                string sheet = FolkSheets[(i + _stage) % FolkSheets.Length];
+                CutsceneActor person = CutsceneActor.Create("Villager", parent, sheet, new Vector2(xs[i], ground), facings[i], 7);
                 person.AddBlot(new Vector2(1.2f, 0.28f), FolkBlotColor);
                 person.SetBlotAlpha(0.6f);
                 _hubFolk.Add(person);
@@ -393,7 +401,7 @@ namespace SteamGame.Prototype
             yield return SinkShadow();
         }
 
-        /// <summary>3-3 태엽 기사. 가슴의 태엽 열쇠가 튕겨 나와 바닥에 꽂히고, 그림자에 닿아 검게 물든다. 그림자 닻이 된다.</summary>
+        /// <summary>3-3 태엽 기사. 가슴의 태엽 열쇠가 튕겨 나와 바닥에 꽂히고, 그림자에 닿아 검게 물든다. 아이가 열쇠를 품에 넣는다(4스테이지 마을에서 닻이 된다).</summary>
         private IEnumerator ClockKnightScene()
         {
             yield return OpenBossScene();
@@ -430,7 +438,7 @@ namespace SteamGame.Prototype
             Sfx.Play(Sound.Anchor);
             BlastRing.Spawn(_sceneRoot.transform, keyFeet + Vector2.up * 0.5f, 0.9f, ShadowGlow, true);
             yield return Tween(0.8f, t => key.color = Color.Lerp(Color.white, AnchorColor, t));
-            yield return Say(ChildName, "이제... 처음으로 돌아가지 않는 거야?");
+            yield return Say(ChildName, "이 열쇠... 너한테 닿으니까 까매졌어. 가져가도 돼?");
 
             // 2초 뒤, 그림자가 고개를 끄덕인다.
             yield return Wait(EchoDelay - 0.6f);
@@ -438,9 +446,93 @@ namespace SteamGame.Prototype
             _shadow.Restart("nod");
             yield return Wait(1f);
             _shadow.Echo(_child, EchoMode.Mirror, EchoDelay);
+            // 아이가 열쇠를 뽑아 품에 넣는다.
+            _child.FaceTowards(keyFeet.x);
+            _child.Restart("bow");
+            yield return Wait(0.5f);
+            Sfx.Play(Sound.Chime, 0.6f);
+            Vector2 keyFrom = key.transform.position;
+            Vector2 keyTo = _child.Feet + Vector2.up * 0.8f;
+            yield return Tween(0.45f, t =>
+            {
+                key.transform.position = Vector3.Lerp(keyFrom, keyTo, t * t);
+                key.transform.localScale = Vector3.one * (1f - t * 0.7f);
+                key.color = Ui.Alpha(AnchorColor, 1f - t * t);
+            });
+            key.enabled = false;
+            _child.Play("idle");
             yield return PalmTouch(null);
-            yield return Narrate("그림자 닻이 내려졌다. 이제 쓰러져도 처음이 아니라, 다음 방의 닻에서 다시 시작한다.");
+            yield return Narrate("검게 물든 태엽 열쇠를 얻었다. 시계탑 너머의 마을에 꽂으면 그림자 닻이 될 것이다.");
             yield return SinkShadow();
+        }
+
+        /// <summary>
+        /// 4스테이지 마을. 3-3에서 얻은 검게 물든 태엽 열쇠를 아이가 마을 입구에 꽂는다. 그림자 닻이 된다.
+        /// 마을 사람들이 지켜보고, 그림자가 일어나 2초 늦게 고개를 끄덕인다.
+        /// </summary>
+        private IEnumerator AnchorHubScene()
+        {
+            if (_player == null || _anchor == null) yield break;
+            SetUpChildInRoom();
+            if (_spotlight == null) _spotlight = CinematicSpotlight.Begin(_camera, SpotlightColor, SpotlightStrength * 0.75f);
+            _sceneTitle = StageBuilder.AreaNameFor(_stage) + "|그림자 닻";
+            Vector2 keyFeet = _anchorFeet;
+            SpriteRenderer anchor = _anchor;
+            Color anchorColor = anchor.color;
+            anchor.color = Ui.Alpha(anchorColor, 0f);
+            _child.FaceTowards(keyFeet.x);
+            Focus(Vector2.Lerp(_child.Feet, keyFeet, 0.5f) + Vector2.up * 0.6f, 0.62f);
+            yield return Wait(0.6f);
+
+            // 아이가 몸을 숙여 열쇠를 땅에 꽂는다.
+            _child.WalkTo(keyFeet.x - Mathf.Sign(keyFeet.x - _child.Feet.x) * 0.75f, 1.6f);
+            yield return WaitWhile(() => _child.Moving);
+            _child.FaceTowards(keyFeet.x);
+            _child.Restart("bow");
+            yield return Wait(0.35f);
+            Vector3 low = new Vector3(keyFeet.x, keyFeet.y + AnchorSize.y * 0.5f, 0f);
+            Vector3 high = low + Vector3.up * 0.6f;
+            yield return Tween(0.35f, t =>
+            {
+                anchor.transform.position = Vector3.Lerp(high, low, t * t);
+                anchor.color = Ui.Alpha(anchorColor, Mathf.Clamp01(t * 2f));
+            });
+            Sfx.Play(Sound.Block);
+            Feel.Shake(0.12f, 0.2f);
+            for (int i = 0; i < 8; i++)
+            {
+                CutsceneMote.Spawn(_sceneRoot.transform, keyFeet, new Vector2(Random.Range(-1.4f, 1.4f), Random.Range(0.5f, 1.6f)), 0.07f,
+                    StageBuilder.LampColor, 0.5f, 12, -6f);
+            }
+            yield return Wait(0.4f);
+
+            // 열쇠에서 보랏빛이 퍼진다. 그림자 닻이 내려졌다.
+            Sfx.Play(Sound.Anchor);
+            Feel.Flash(new Color(0.6f, 0.4f, 1f, 1f), 0.3f, 0.5f);
+            BlastRing.Spawn(_sceneRoot.transform, keyFeet + Vector2.up * 0.5f, 2.2f, ShadowGlow, true);
+            for (int i = 0; i < 18; i++)
+            {
+                float angle = i / 18f * Mathf.PI * 2f;
+                var velocity = new Vector2(Mathf.Cos(angle), Mathf.Abs(Mathf.Sin(angle)) + 0.4f) * Random.Range(1f, 2.2f);
+                CutsceneMote.Spawn(_sceneRoot.transform, keyFeet + Vector2.up * 0.5f, velocity, 0.08f, new Color(0.75f, 0.55f, 1f, 1f), Random.Range(0.8f, 1.4f), 12);
+            }
+            _child.Play("idle");
+            yield return Wait(0.6f);
+            for (int i = 0; i < _hubFolk.Count; i++)
+            {
+                if (_hubFolk[i] != null) _hubFolk[i].FaceTowards(keyFeet.x);
+            }
+
+            yield return RaiseShadow(-Mathf.RoundToInt(Mathf.Sign(keyFeet.x - _child.Feet.x)), true);
+            yield return Say(ChildName, "여기라면... 쓰러져도 다시 일어날 수 있어.");
+            yield return Wait(EchoDelay - 1f);
+            _shadow.StopEcho();
+            _shadow.Restart("nod");
+            yield return Wait(1f);
+            _shadow.Echo(_child, EchoMode.Mirror, EchoDelay);
+            yield return Narrate("그림자 닻을 내렸다. 이제 어디에서 쓰러져도 처음이 아니라 이 마을에서 다시 시작한다.");
+            yield return SinkShadow();
+            anchor.color = anchorColor;
         }
 
         /// <summary>3-6 시계탑의 주인. 십여 년 만에 종이 울리고, 해가 아주 조금 움직이고, 그림자가 아주 조금 길어진다.</summary>
@@ -679,6 +771,8 @@ namespace SteamGame.Prototype
             int facing = _player.Facing;
             _player.SetHidden(true);
             _child = CutsceneActor.Create("Child", _sceneRoot.transform, "Player", feet, facing, 10);
+            _child.AddBlot(new Vector2(1.2f, 0.3f), new Color(0f, 0f, 0f, 0.45f));
+            _child.SetBlotAlpha(1f);
         }
 
         /// <summary>아이를 세우고, 쓰러진 보스를 바라보게 하고, 카메라가 둘을 담는다.</summary>
@@ -686,6 +780,9 @@ namespace SteamGame.Prototype
         {
             if (_player == null) yield break;
             SetUpChildInRoom();
+            // 영화처럼: 화면 가장자리가 어둠에 잠기고 위쪽 띠에 지역과 보스 이름이 뜬다.
+            if (_spotlight == null) _spotlight = CinematicSpotlight.Begin(_camera, SpotlightColor, SpotlightStrength);
+            if (!string.IsNullOrEmpty(_fallenTitle)) _sceneTitle = StageBuilder.AreaNameFor(_stage) + "|" + _fallenTitle;
             Vector2 boss = FallenCenter();
             _child.FaceTowards(boss.x);
             // 아이와 쓰러진 보스가 모두 화면에 들어오게 한다. 쌍둥이 수문장처럼 둘이 떨어져 쓰러져도 둘 다 보인다.
@@ -729,6 +826,13 @@ namespace SteamGame.Prototype
             if (_fallen.Count == 0) yield break;
             Sfx.Play(Sound.Chime, 0.7f);
             var list = new List<CutsceneActor>(_fallen);
+            // 하늘에서 빛기둥이 내려와 쓰러진 보스를 데려간다.
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i] == null || _sceneRoot == null) continue;
+                Color color = colors.Length > 0 ? colors[i % colors.Length] : Color.white;
+                Cinematics.Pillar(_sceneRoot.transform, list[i].Feet, color, PillarWidth, 2.4f);
+            }
             yield return Tween(1.5f, t =>
             {
                 for (int i = 0; i < list.Count; i++)

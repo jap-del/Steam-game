@@ -155,6 +155,7 @@ namespace SteamGame.Prototype
 
         private void CloseMenu()
         {
+            HideTitleStage();
             _menu = MenuScreen.None;
             _listening = false;
             _menuClosedFrame = Time.frameCount;

@@ -135,7 +135,7 @@ def draw_player(p, blade=0, cloak_wind=0.0):
         cv.poly(pts, 'blade', z=7.5, grp=10, bevel=1, flat=0.35, edge=0.5)
         cv.capsule(hxp - math.cos(ang) * 1.0, hyp - math.sin(ang) * 1.0, hxp - math.cos(ang) * 2.5, hyp - math.sin(ang) * 2.5, 0.9, 0.9, 'belt', z=7.6, grp=10)
         cv.line(hxp + nxv * 0.6 + math.cos(ang) * 2, hyp + nyv * 0.6 + math.sin(ang) * 2, tipx, tipy, hexc('#f1f6ff'), top=False)
-    return cv.render()
+    return cv.render(polish=True, glow=False)
 
 
 def frames():

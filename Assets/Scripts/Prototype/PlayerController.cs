@@ -141,6 +141,8 @@ namespace SteamGame.Prototype
             // 움직이는 그림 판이 있으면 그것을, 없으면 예전 픽셀 그림을 쓴다.
             _rig = PixelRig.Attach(_sprite, "Player", BodySize);
             if (_rig == null) PixelSprites.Dress(_sprite, "Player", BodySize);
+            // 발밑 그림자. 뛰어오르면 작고 옅어진다.
+            GroundShadow.Attach(transform, _sprite, BodySize.y * 0.5f, 1.2f);
             _slash = PrototypeArt.CreateBox("Slash", transform, Vector2.zero, Combat.SlashSize, new Color(1f, 1f, 1f, 0.7f), 12);
             PixelSprites.Dress(_slash, "Slash", Combat.SlashSize);
             _slash.enabled = false;

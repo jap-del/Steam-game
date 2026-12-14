@@ -22,7 +22,11 @@ namespace SteamGame.Prototype
 
         private const float StepRealLimit = 300f;
         private const float TotalRealLimit = 60f * 60f;
-        private const int MaxShots = 90;
+        private const int MaxShots = 140;
+        /// <summary>이미 찍은 컷신들. 컷신마다 한 장만 찍는다.</summary>
+        private readonly HashSet<string> _sceneShots = new HashSet<string>();
+        private float _sceneHoldSince = -1f;
+        private float _sceneCompleteAt = -1f;
 
         private sealed class Issue
         {
@@ -143,6 +147,7 @@ namespace SteamGame.Prototype
             Application.logMessageReceived -= OnLog;
             SmokeHooks.Bot = null;
             SmokeHooks.AutoDialogue = false;
+            SmokeHooks.HoldDialogue = false;
             SmokeHooks.Immortal = false;
         }
 
@@ -204,6 +209,44 @@ namespace SteamGame.Prototype
             if (!condition) Fail(message);
         }
 
+        /// <summary>
+        /// 컷신마다 처음으로 인물이 말하는 대사에서 한 장 찍는다. 대사가 끝까지 써질 때까지 넘기지 않고 붙잡아 두어
+        /// 초상화, 대사, 조명, 위쪽 제목이 모두 보이는 순간을 담는다. 보스전 도중에 나온 장면도 찍힌다.
+        /// </summary>
+        private void WatchScenes()
+        {
+            if (_game == null || !_game.SmokeSceneRunning)
+            {
+                SmokeHooks.HoldDialogue = false;
+                _sceneHoldSince = -1f;
+                return;
+            }
+            string id = _game.SmokeSceneId;
+            // 인물의 대사가 없는 장면(마지막 보스)은 6초가 지난 뒤의 장면 설명에서 찍는다.
+            bool line = _game.SmokeSpokenLine || (_game.SmokeAnyLine && _game.SmokeSceneAge > 6f);
+            if (id == null || _sceneShots.Contains(id) || (!line && !SmokeHooks.HoldDialogue)) return;
+
+            float now = Time.realtimeSinceStartup;
+            if (!SmokeHooks.HoldDialogue)
+            {
+                SmokeHooks.HoldDialogue = true;
+                _sceneHoldSince = now;
+                _sceneCompleteAt = -1f;
+            }
+            if (_sceneCompleteAt < 0f && _game.SmokeLineComplete) _sceneCompleteAt = now;
+            bool ready = _sceneCompleteAt >= 0f && now - _sceneCompleteAt >= 0.4f;
+            if (!ready && now - _sceneHoldSince < 8f) return;
+
+            _sceneShots.Add(id);
+            if (!Application.isBatchMode && _shotCount < MaxShots)
+            {
+                _shotCount++;
+                ScreenCapture.CaptureScreenshot(Path.Combine(_shotDir, _shotCount.ToString("00") + "_scene-" + id + ".png"));
+            }
+            SmokeHooks.HoldDialogue = false;
+            _sceneHoldSince = -1f;
+        }
+
         /// <summary>화면을 캡처한다. 캡처가 실제로 찍힐 때까지 몇 프레임 기다려, 바로 뒤의 순간이동이 찍히지 않게 한다.</summary>
         private IEnumerator Shot(string label)
         {
@@ -228,6 +271,8 @@ namespace SteamGame.Prototype
                 Finish(1);
                 return;
             }
+
+            WatchScenes();
 
             // 게임이 원래 속도(1)로 돌 때만 빠르게 한다. 멈춤(0)과 타격 멈춤(작은 값)은 건드리지 않는다.
             if (_speed != 1f && Mathf.Approximately(Time.timeScale, 1f)) Time.timeScale = _speed;
@@ -680,6 +725,16 @@ namespace SteamGame.Prototype
 
             // 2스테이지 거점에 처음 오면 사람들이 맞아 주는 장면이 나온다.
             if (type == RoomType.Hub && stage == 2) yield return WaitScene(Story.FirstHub, true, "first hub scene");
+            // 4스테이지 마을에 처음 오면 아이가 태엽 열쇠를 꽂아 그림자 닻을 내리는 장면이 나온다.
+            if (type == RoomType.Hub && stage == 4)
+            {
+                yield return WaitScene(Story.AnchorHub, true, "anchor village scene");
+                Check(_game.SmokeHasAnchor, "The stage 4 village has no shadow anchor.");
+            }
+            else if (_game.SmokeHasAnchor)
+            {
+                Fail("Shadow anchor in " + stage + "-" + room + " (it belongs only to the stage 4 village).");
+            }
 
             yield return Game(1.5f, 6f);
             CheckSanity(layout, "after 1.5s");
@@ -710,7 +765,8 @@ namespace SteamGame.Prototype
                 return;
             }
             Vector2 p = player.Position;
-            if (p.y < StageBuilder.GroundTop - 8f || p.x < -3f || p.x > layout.Width + 3f) Fail("Player outside the room " + when + ": " + p);
+            // 구덩이에 빠지면 KillY 아래에서 되돌려 놓으므로, 떨어지는 중인 자리는 실패로 치지 않는다.
+            if (p.y < StageBuilder.KillY - 4f || p.x < -3f || p.x > layout.Width + 3f) Fail("Player outside the room " + when + ": " + p);
 
             IList<Enemy> enemies = _game.SmokeEnemies;
             for (int i = 0; i < enemies.Count; i++)
@@ -718,7 +774,7 @@ namespace SteamGame.Prototype
                 Enemy enemy = enemies[i];
                 if (enemy == null) continue;
                 Vector2 e = enemy.transform.position;
-                if (e.y < StageBuilder.GroundTop - 8f || e.x < -3f || e.x > layout.Width + 3f)
+                if (e.y < StageBuilder.KillY - 4f || e.x < -3f || e.x > layout.Width + 3f)
                 {
                     Fail("Enemy " + enemy.Kind + " outside the room " + when + ": " + e);
                 }
@@ -745,10 +801,33 @@ namespace SteamGame.Prototype
             _botFight = false;
             int left = CountFoes();
             Note("bot cleared " + (start - left) + "/" + start + " enemies by itself");
+            if (_game.SmokeRoom == 1 && !_game.SmokeDoorOpen)
+            {
+                // 스테이지마다 한 번, 창살로 잠긴 문을 가까이에서 찍는다. 살아 있는 적에게 맞지 않도록 시간을 멈추고 찍은 뒤
+                // 플레이어를 제자리로 돌려놓는다. 카메라는 실제 시간으로 움직이므로 멈춰 있어도 따라간다.
+                Vector2 door = _game.SmokeDoorFeet;
+                Vector2 back = _game.Player.Position;
+                float scale = Time.timeScale;
+                Time.timeScale = 0f;
+                _game.Player.SmokeTeleport(door + new Vector2(-3f, PlayerController.BodySize.y * 0.5f + 0.05f));
+                yield return Real(0.8f);
+                yield return Shot("door-closed-" + _game.SmokeStage);
+                _game.Player.SmokeTeleport(back);
+                yield return Real(0.5f);
+                Time.timeScale = scale;
+            }
             KillAll();
             yield return Game(1f, 4f);
             Check(_game.SmokeEnemies.Count == 0, "Enemies left after killing all: " + _game.SmokeEnemies.Count);
             Check(_game.SmokeDoorOpen, "Door did not open after the room was cleared.");
+            if (_game.SmokeRoom == 1)
+            {
+                // 스테이지마다 한 번, 창살이 걷히고 빛나는 문을 가까이에서 찍는다(닿지는 않게 조금 떨어져 선다).
+                Vector2 door = _game.SmokeDoorFeet;
+                _game.Player.SmokeTeleport(door + new Vector2(-3f, PlayerController.BodySize.y * 0.5f + 0.05f));
+                yield return Real(1.2f);
+                yield return Shot("door-" + _game.SmokeStage);
+            }
         }
 
         private int CountFoes()
@@ -828,6 +907,12 @@ namespace SteamGame.Prototype
                     _game.SmokeChoose(0);
                     yield return Frames(2);
                     Check(_game.SmokeAltarUsed && !_game.SmokeChoicesOpen, "Choosing an altar upgrade did not work.");
+                    if (stage == 4)
+                    {
+                        RunSaveData anchor = RunSave.LoadCheckpoint();
+                        Check(anchor != null && anchor.Stage == 4 && anchor.Room == 0 && anchor.AltarUsed,
+                            "The anchor checkpoint did not keep the altar upgrade taken in the stage 4 village.");
+                    }
                 }
             }
         }
@@ -869,6 +954,12 @@ namespace SteamGame.Prototype
             KillAll();
             yield return Frames(2);
             Check(_game.SmokeBosses.Count == 0, "Bosses still alive after killing them.");
+            // 보스가 쓰러지는 순간의 빛살(두 곳만 찍는다).
+            if (room == 6 && (stage == 1 || stage == 4))
+            {
+                yield return Real(0.45f);
+                yield return Shot("boss-down-" + stage);
+            }
             yield return WaitScene(id, expectScene, "boss scene " + id);
             if (expectScene) Check(Story.Seen(id), "Scene " + id + " was not marked as seen.");
             yield return Until(() => _game.SmokeDoorOpen, 5f);
@@ -896,9 +987,8 @@ namespace SteamGame.Prototype
                     yield break;
                 }
             }
+            // 장면 사진은 WatchScenes가 첫 대사에서 찍는다.
             string id = _game.SmokeSceneId;
-            yield return Real(2.5f);
-            yield return Shot("scene-" + id);
             yield return Until(() => !_game.SmokeSceneRunning, 150f);
             if (!_waitOk)
             {
@@ -949,28 +1039,36 @@ namespace SteamGame.Prototype
 
         private IEnumerator AnchorDeathStep()
         {
+            // 그림자 닻은 4스테이지 마을 하나뿐이다. 5스테이지, 6스테이지 마을에 들어가도 닻은 4스테이지에 남는다.
             RunSave.Delete();
-            _game.SmokeGoTo(4, 1);
+            _game.SmokeGoTo(4, 0);
             yield return WaitIntroAndFrames();
-            Check(_game.SmokeHasAnchor, "4-1 has no shadow anchor.");
-            Check(RunSave.LoadCheckpoint() != null, "Entering 4-1 did not write the anchor checkpoint.");
-            _game.SmokeGoTo(4, 2);
+            Check(_game.SmokeHasAnchor, "The stage 4 village has no shadow anchor.");
+            RunSaveData anchor = RunSave.LoadCheckpoint();
+            Check(anchor != null && anchor.Stage == 4 && anchor.Room == 0, "Entering the stage 4 village did not write the anchor checkpoint.");
+            _game.SmokeGoTo(5, 0);
             yield return WaitIntroAndFrames();
+            _game.SmokeGoTo(6, 1);
+            yield return WaitIntroAndFrames();
+            anchor = RunSave.LoadCheckpoint();
+            Check(anchor != null && anchor.Stage == 4 && anchor.Room == 0, "The anchor checkpoint moved away from the stage 4 village.");
             yield return Die();
-            yield return Until(() => _game.SmokeStage == 4 && _game.SmokeRoom == 1 && _game.Player != null && _game.Player.Health > 0, 6f);
-            Check(_waitOk, "Dying in 4-2 did not return to the anchor at 4-1 (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");
+            yield return Until(() => _game.SmokeStage == 4 && _game.SmokeRoom == 0 && _game.Player != null && _game.Player.Health > 0, 6f);
+            Check(_waitOk, "Dying in 6-1 did not return to the anchor in the stage 4 village (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");
             yield return Real(1f);
             yield return Shot("back-at-anchor");
         }
 
         private IEnumerator EarlyDeathStep()
         {
+            // 4스테이지 마을 전(3-3을 넘었어도)에 쓰러지면 첫 거점에서 처음부터 한다.
             RunSave.Delete();
-            _game.SmokeGoTo(1, 2);
+            _game.SmokeGoTo(3, 5);
             yield return WaitIntroAndFrames();
+            Check(RunSave.LoadCheckpoint() == null, "There is an anchor checkpoint before the stage 4 village.");
             yield return Die();
             yield return Until(() => _game.SmokeStage == 1 && _game.SmokeRoom == 0 && _game.Player != null, 6f);
-            Check(_waitOk, "Dying in 1-2 did not restart at the first hub (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");
+            Check(_waitOk, "Dying in 3-5 did not restart at the first hub (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");
         }
 
         private IEnumerator Die()
