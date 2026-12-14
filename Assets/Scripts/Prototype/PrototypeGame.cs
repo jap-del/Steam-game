@@ -1206,7 +1206,7 @@ namespace SteamGame.Prototype
             }
 
             // 상인은 천막 안 오른쪽 끝, 마지막 물건과 기둥 사이에 선다.
-            _merchant = CutsceneActor.Create("Merchant", parent, "Merchant", new Vector2(right + 1.55f, ground), -1, 7);
+            _merchant = CutsceneActor.Create("Merchant", parent, "Merchant", new Vector2(right + 2.1f, ground), -1, 7);
             _merchantPose = null;
         }
 
@@ -1288,7 +1288,8 @@ namespace SteamGame.Prototype
             _merchantBowUntil = Time.time + 1.2f;
             if (_nearItem.Upgrade == null) _player.Heal(2);
             else _nearItem.Upgrade.Apply(Stats, _player);
-            ShowPopup(above, _nearItem.Title + " 구매", new Color(0.6f, 1f, 0.7f, 1f));
+            // "판매 완료" 이름표와 겹치지 않게 그 위에 띄운다.
+            ShowPopup(_nearItem.Position + Vector2.up * 3.4f, _nearItem.Title + " 구매", new Color(0.6f, 1f, 0.7f, 1f));
             Sfx.Play(Sound.Buy);
             _nearItem = null;
             SaveRun();

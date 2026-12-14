@@ -22,7 +22,7 @@ namespace SteamGame.Prototype
 
         private const float StepRealLimit = 300f;
         private const float TotalRealLimit = 60f * 60f;
-        private const int MaxShots = 90;
+        private const int MaxShots = 120;
 
         private sealed class Issue
         {
@@ -747,11 +747,18 @@ namespace SteamGame.Prototype
             Note("bot cleared " + (start - left) + "/" + start + " enemies by itself");
             if (_game.SmokeRoom == 1 && !_game.SmokeDoorOpen)
             {
-                // 스테이지마다 한 번, 창살로 잠긴 문을 가까이에서 찍는다.
+                // 스테이지마다 한 번, 창살로 잠긴 문을 가까이에서 찍는다. 살아 있는 적에게 맞지 않도록 시간을 멈추고 찍은 뒤
+                // 플레이어를 제자리로 돌려놓는다. 카메라는 실제 시간으로 움직이므로 멈춰 있어도 따라간다.
                 Vector2 door = _game.SmokeDoorFeet;
+                Vector2 back = _game.Player.Position;
+                float scale = Time.timeScale;
+                Time.timeScale = 0f;
                 _game.Player.SmokeTeleport(door + new Vector2(-3f, PlayerController.BodySize.y * 0.5f + 0.05f));
                 yield return Real(0.8f);
                 yield return Shot("door-closed-" + _game.SmokeStage);
+                _game.Player.SmokeTeleport(back);
+                yield return Real(0.5f);
+                Time.timeScale = scale;
             }
             KillAll();
             yield return Game(1f, 4f);

@@ -236,8 +236,9 @@ namespace SteamGame.Prototype
 
             // 메뉴 뒤를 부드럽게 어둡게 해서 해와 하늘이 밝아도 글자가 잘 보이게 한다.
             float listHeight = count * (itemHeight + gap) + (_titleItems.Contains(TitleItem.Continue) ? continueExtra : 0f);
-            var shade = new Rect(left - Ui.U(70f), top - Ui.U(26f), width + Ui.U(140f), listHeight + Ui.U(52f));
-            Ui.Glow(shade, Ui.Alpha(Ui.Ink, 0.6f * alpha));
+            var shade = new Rect(left - Ui.U(90f), top - Ui.U(34f), width + Ui.U(180f), listHeight + Ui.U(68f));
+            Ui.Glow(shade, Ui.Alpha(Ui.Ink, 0.85f * alpha));
+            Ui.Glow(Grow(new Rect(left, top, width, listHeight), Ui.U(14f)), Ui.Alpha(Ui.Ink, 0.55f * alpha));
 
             float y = top;
             for (int i = 0; i < count; i++)

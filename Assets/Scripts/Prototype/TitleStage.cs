@@ -44,7 +44,7 @@ namespace SteamGame.Prototype
 
         private static readonly Color SunColor = new Color(1f, 0.89f, 0.67f, 0.95f);
         private static readonly Color SunGlowColor = new Color(1f, 0.62f, 0.45f, 0.16f);
-        private static readonly Color CloudColor = new Color(0.95f, 0.58f, 0.62f, 0.3f);
+        private static readonly Color CloudColor = new Color(0.95f, 0.58f, 0.62f, 0.2f);
         private static readonly Color MistColor = new Color(0.55f, 0.32f, 0.6f, 0.12f);
         private static readonly Color DustColor = new Color(1f, 0.86f, 0.6f, 0.7f);
         private static readonly Color ShadowMoteColor = new Color(0.72f, 0.5f, 1f, 0.8f);
@@ -104,7 +104,7 @@ namespace SteamGame.Prototype
             {
                 float width = 4f + (i * 37 % 7);
                 // 가장자리가 부드럽게 흐려지는 긴 구름 자락.
-                SpriteRenderer cloud = HazardArt.Create("Cloud", transform, new Vector2(-16f + i * 8.3f, cloudY[i]), new Vector2(width * 1.6f, i % 2 == 0 ? 0.7f : 0.5f), HazardArt.Glow, CloudColor, -52);
+                SpriteRenderer cloud = HazardArt.Create("Cloud", transform, new Vector2(-16f + i * 8.3f, cloudY[i]), new Vector2(width * 1.2f, i % 2 == 0 ? 1.1f : 0.8f), HazardArt.Glow, CloudColor, -52);
                 _clouds.Add(cloud.transform);
                 _cloudSpeeds.Add(0.12f + i * 0.035f);
             }
