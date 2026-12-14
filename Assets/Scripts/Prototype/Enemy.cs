@@ -237,8 +237,8 @@ namespace SteamGame.Prototype
             _cooldown = Random.Range(0.4f, 1.4f);
 
             _sprite = PrototypeArt.CreateBox("Body", transform, Vector2.zero, _size, _baseColor, 8);
-            // 움직이는 그림 판이 있으면 그것을, 없으면 예전 픽셀 그림을 쓴다.
-            _rig = PixelRig.Attach(_sprite, kind.ToString(), _size);
+            // 움직이는 그림 판이 있으면 그것을, 없으면 예전 픽셀 그림을 쓴다. 지역마다 차림이 다른 판이 있으면 그것을 쓴다.
+            _rig = PixelRig.Attach(_sprite, StageBuilder.EnemySheet(kind.ToString()), _size);
             if (_rig == null) PixelSprites.Dress(_sprite, kind.ToString(), _size);
 
             // 새 보스 그림은 뿔, 후광, 모자가 몸보다 위로 솟아 있어서 체력 막대를 조금 더 올린다.

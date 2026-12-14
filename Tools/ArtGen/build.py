@@ -17,6 +17,7 @@ import statics
 import folk
 import village
 import title
+import variants
 from px import recolor
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets'))
@@ -353,21 +354,32 @@ def main():
     sf = {k: [recolor(f, sm) for f in v] for k, v in pf.items()}
     export_character('PlayerShadow', sf, PLAYER_ORDER, piv, player_attack_clip)
 
-    for name, (fn, (cx, gy)) in list(enemies.ALL.items()) + list(bosses.ALL.items()) + list(realms.ALL.items()):
-        fr = fn()
-        if name == 'Flyer':
+    def enemy_pivot(name, fr, cx, gy):
+        if name.split('_')[0] == 'Flyer':
             # Flies: centre the drawing on the collider (0.6 tall) instead of standing on its feet.
             a = fr['idle'][0][..., 3] > 0
             ys = np.where(a.any(axis=1))[0]
             mid = (ys.min() + ys.max() + 1) / 2.0
             h = fr['idle'][0].shape[0]
-            piv = (cx + 0.5, h - (mid + 0.3 * PPU))
-        elif name == 'LightLord':
+            return (cx + 0.5, h - (mid + 0.3 * PPU))
+        if name == 'LightLord':
             # Hovers: keep the drawn gap under the robe.
-            piv = (cx + 0.5, fr['idle'][0].shape[0] - (gy + 1))
-        else:
-            piv = feet_pivot(fr['idle'], cx)
-        export_character(name, fr, ENEMY_ORDER, piv)
+            return (cx + 0.5, fr['idle'][0].shape[0] - (gy + 1))
+        return feet_pivot(fr['idle'], cx)
+
+    for name, (fn, (cx, gy)) in list(enemies.ALL.items()) + list(bosses.ALL.items()) + list(realms.ALL.items()):
+        fr = fn()
+        export_character(name, fr, ENEMY_ORDER, enemy_pivot(name, fr, cx, gy))
+
+    # The same monsters dressed for each later region (Brute_Clock and so on).
+    for kind in variants.KINDS:
+        cx, gy = enemies.ALL[kind][1]
+        base = enemies.ALL[kind][0]()
+        for reg in variants.ORDER:
+            fr = variants.frames(kind, reg)
+            name = kind + '_' + reg
+            # Keep the base pivot so a halo or flame above the head does not move the feet.
+            export_character(name, fr, ENEMY_ORDER, enemy_pivot(kind, base, cx, gy))
 
     for name, (fn, (cx, gy)) in folk.ALL.items():
         fr = fn()

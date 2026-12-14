@@ -73,11 +73,98 @@ namespace SteamGame.Prototype
                 case "LightSelf":
                     return new ArtSheetInfo("LightSelf", 64, 56, 1, 31, 17, true, 30.5f, 1f,
                         new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 6, 8f, true), new ArtClip("windup", 10, 2, 6f, false), new ArtClip("attack", 12, 4, 14f, false), new ArtClip("recover", 16, 1, 6f, false) });
+                case "Brute_Sanctum":
+                    return new ArtSheetInfo("Brute_Sanctum", 60, 48, 1, 28, 14, true, 28.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Brute_Clock":
+                    return new ArtSheetInfo("Brute_Clock", 60, 48, 1, 28, 14, true, 28.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Brute_Canyon":
+                    return new ArtSheetInfo("Brute_Canyon", 60, 48, 1, 28, 14, true, 28.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Brute_Forest":
+                    return new ArtSheetInfo("Brute_Forest", 60, 48, 1, 28, 14, true, 28.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Brute_Cradle":
+                    return new ArtSheetInfo("Brute_Cradle", 60, 48, 1, 28, 14, true, 28.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shooter_Sanctum":
+                    return new ArtSheetInfo("Shooter_Sanctum", 48, 44, 1, 28, 14, true, 23.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shooter_Clock":
+                    return new ArtSheetInfo("Shooter_Clock", 48, 44, 1, 28, 14, true, 23.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shooter_Canyon":
+                    return new ArtSheetInfo("Shooter_Canyon", 48, 44, 1, 28, 14, true, 23.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shooter_Forest":
+                    return new ArtSheetInfo("Shooter_Forest", 48, 44, 1, 28, 14, true, 23.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shooter_Cradle":
+                    return new ArtSheetInfo("Shooter_Cradle", 48, 44, 1, 28, 14, true, 23.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shield_Sanctum":
+                    return new ArtSheetInfo("Shield_Sanctum", 60, 56, 1, 28, 14, true, 27.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shield_Clock":
+                    return new ArtSheetInfo("Shield_Clock", 60, 56, 1, 28, 14, true, 27.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shield_Canyon":
+                    return new ArtSheetInfo("Shield_Canyon", 60, 56, 1, 28, 14, true, 27.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shield_Forest":
+                    return new ArtSheetInfo("Shield_Forest", 60, 56, 1, 28, 14, true, 27.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Shield_Cradle":
+                    return new ArtSheetInfo("Shield_Cradle", 60, 56, 1, 28, 14, true, 27.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Bomber_Sanctum":
+                    return new ArtSheetInfo("Bomber_Sanctum", 56, 48, 1, 28, 14, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Bomber_Clock":
+                    return new ArtSheetInfo("Bomber_Clock", 56, 48, 1, 28, 14, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Bomber_Canyon":
+                    return new ArtSheetInfo("Bomber_Canyon", 56, 48, 1, 28, 14, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Bomber_Forest":
+                    return new ArtSheetInfo("Bomber_Forest", 56, 48, 1, 28, 14, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Bomber_Cradle":
+                    return new ArtSheetInfo("Bomber_Cradle", 56, 48, 1, 28, 14, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Flyer_Sanctum":
+                    return new ArtSheetInfo("Flyer_Sanctum", 60, 40, 1, 28, 14, true, 30.5f, 12.9f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Flyer_Clock":
+                    return new ArtSheetInfo("Flyer_Clock", 60, 40, 1, 28, 14, true, 30.5f, 12.9f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Flyer_Canyon":
+                    return new ArtSheetInfo("Flyer_Canyon", 60, 40, 1, 28, 14, true, 30.5f, 12.9f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Flyer_Forest":
+                    return new ArtSheetInfo("Flyer_Forest", 60, 40, 1, 28, 14, true, 30.5f, 12.9f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
+                case "Flyer_Cradle":
+                    return new ArtSheetInfo("Flyer_Cradle", 60, 40, 1, 28, 14, true, 30.5f, 12.9f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("windup", 8, 2, 6f, false), new ArtClip("attack", 10, 2, 14f, false), new ArtClip("recover", 12, 2, 6f, false) });
                 case "Elder":
                     return new ArtSheetInfo("Elder", 56, 66, 1, 32, 16, true, 26.5f, 1f,
                         new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("talk", 8, 4, 6f, true), new ArtClip("point", 12, 2, 3f, true), new ArtClip("bow", 14, 2, 5f, false) });
                 case "Villager":
                     return new ArtSheetInfo("Villager", 56, 66, 1, 32, 16, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("talk", 8, 4, 6f, true), new ArtClip("point", 12, 2, 3f, true), new ArtClip("bow", 14, 2, 5f, false) });
+                case "Villager2":
+                    return new ArtSheetInfo("Villager2", 56, 66, 1, 32, 16, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("talk", 8, 4, 6f, true), new ArtClip("point", 12, 2, 3f, true), new ArtClip("bow", 14, 2, 5f, false) });
+                case "Villager3":
+                    return new ArtSheetInfo("Villager3", 56, 66, 1, 32, 16, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("talk", 8, 4, 6f, true), new ArtClip("point", 12, 2, 3f, true), new ArtClip("bow", 14, 2, 5f, false) });
+                case "Villager4":
+                    return new ArtSheetInfo("Villager4", 56, 66, 1, 32, 16, true, 26.5f, 1f,
+                        new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("talk", 8, 4, 6f, true), new ArtClip("point", 12, 2, 3f, true), new ArtClip("bow", 14, 2, 5f, false) });
+                case "Merchant":
+                    return new ArtSheetInfo("Merchant", 56, 66, 1, 32, 16, true, 26.5f, 1f,
                         new[] { new ArtClip("idle", 0, 4, 6f, true), new ArtClip("walk", 4, 4, 8f, true), new ArtClip("talk", 8, 4, 6f, true), new ArtClip("point", 12, 2, 3f, true), new ArtClip("bow", 14, 2, 5f, false) });
                 case "House":
                     return new ArtSheetInfo("House", 100, 62, 0, 1, 1, false, 50f, 31f,

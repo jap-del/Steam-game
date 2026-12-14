@@ -88,6 +88,8 @@ namespace SteamGame.Prototype
             public bool Forest;
             /// <summary>방 뒤 높은 곳에 커다란 해의 고리를 건다.</summary>
             public bool SunHalo;
+            /// <summary>이 지역 차림의 적 그림 판 이름 끝(Brute_Clock의 Clock). 비어 있으면 기본 그림(성채)을 쓴다.</summary>
+            public string ArtSuffix;
         }
 
         private static readonly Theme Citadel = new Theme
@@ -102,6 +104,7 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Sanctum = new Theme
         {
+            ArtSuffix = "Sanctum",
             Name = "빛의 성소",
             Solid = new Color(0.55f, 0.52f, 0.6f, 1f),
             Backdrop = new Color(0.24f, 0.22f, 0.3f, 1f),
@@ -113,6 +116,7 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Clocktower = new Theme
         {
+            ArtSuffix = "Clock",
             Name = "멈춘 시계탑",
             Solid = new Color(0.46f, 0.38f, 0.3f, 1f),
             Backdrop = new Color(0.2f, 0.15f, 0.12f, 1f),
@@ -124,6 +128,7 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Canyon = new Theme
         {
+            ArtSuffix = "Canyon",
             Name = "황혼의 협곡",
             Solid = new Color(0.5f, 0.33f, 0.27f, 1f),
             Backdrop = new Color(0.24f, 0.13f, 0.13f, 1f),
@@ -135,6 +140,7 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Forest = new Theme
         {
+            ArtSuffix = "Forest",
             Name = "첫 밤의 숲",
             Solid = new Color(0.22f, 0.27f, 0.3f, 1f),
             Backdrop = new Color(0.07f, 0.11f, 0.12f, 1f),
@@ -146,6 +152,7 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Cradle = new Theme
         {
+            ArtSuffix = "Cradle",
             Name = "해의 요람",
             Solid = new Color(0.68f, 0.6f, 0.46f, 1f),
             Backdrop = new Color(0.34f, 0.28f, 0.2f, 1f),
@@ -192,6 +199,18 @@ namespace SteamGame.Prototype
         public static string AreaNameFor(int stage)
         {
             return ThemeFor(stage).Name;
+        }
+
+        /// <summary>
+        /// 지금 지역 차림의 적 그림 판 이름. 같은 적이라도 지역마다 입은 것과 생김새가 다르다(성소는 빛의 하수인,
+        /// 시계탑은 태엽 장치, 협곡은 황혼의 약탈자, 숲은 이끼와 버섯, 요람은 용암과 해의 수정). 움직임과 공격은 같다.
+        /// 그 지역 그림이 없으면(보스, 허수아비) 기본 그림 이름을 돌려준다.
+        /// </summary>
+        public static string EnemySheet(string kind)
+        {
+            if (string.IsNullOrEmpty(_theme.ArtSuffix)) return kind;
+            string name = kind + "_" + _theme.ArtSuffix;
+            return ArtCatalog.Find(name) != null ? name : kind;
         }
 
         /// <summary>그 스테이지에서 카메라 뒤에 칠할 색.</summary>

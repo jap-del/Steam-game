@@ -36,6 +36,9 @@ namespace SteamGame.Prototype
         /// <summary>빛의 병사가 두르는 빛.</summary>
         private static readonly Color SoldierGlow = new Color(1f, 0.92f, 0.6f, 0.38f);
 
+        /// <summary>마을 사람 그림. 옷과 머리(두건, 밀짚모자, 올림머리, 후드)가 다르다.</summary>
+        private static readonly string[] FolkSheets = { "Villager", "Villager2", "Villager3", "Villager4" };
+
         /// <summary>컷신의 아이와 그림자. 컷신 동안만 있다.</summary>
         private CutsceneActor _child;
         private CutsceneActor _shadow;
@@ -98,8 +101,8 @@ namespace SteamGame.Prototype
             _child = CutsceneActor.Create("Child", set, "Player", o + new Vector2(13f, 0f), 1, 10);
             _shadow = MakeShadow(set, o + new Vector2(11.8f, 0f), 1, 0.72f);
             CutsceneActor elder = CutsceneActor.Create("Elder", set, "Elder", o + new Vector2(8.2f, 0f), 1, 8);
-            CutsceneActor neighbor = CutsceneActor.Create("Villager", set, "Villager", o + new Vector2(4.6f, 0f), 1, 7);
-            CutsceneActor passerby = CutsceneActor.Create("Villager", set, "Villager", o + new Vector2(18.4f, 0f), -1, 7);
+            CutsceneActor neighbor = CutsceneActor.Create("Villager", set, "Villager3", o + new Vector2(4.6f, 0f), 1, 7);
+            CutsceneActor passerby = CutsceneActor.Create("Villager", set, "Villager2", o + new Vector2(18.4f, 0f), -1, 7);
 
             _sceneFade = 1f;
             SnapFocus(o + new Vector2(12f, 0f), 0.82f);
@@ -248,7 +251,9 @@ namespace SteamGame.Prototype
             int[] facings = { -1, -1, 1 };
             for (int i = 0; i < xs.Length; i++)
             {
-                CutsceneActor person = CutsceneActor.Create("Villager", parent, "Villager", new Vector2(xs[i], ground), facings[i], 7);
+                // 사람마다 옷과 머리가 다르다. 스테이지마다 서 있는 사람도 조금씩 바뀐다.
+                string sheet = FolkSheets[(i + _stage) % FolkSheets.Length];
+                CutsceneActor person = CutsceneActor.Create("Villager", parent, sheet, new Vector2(xs[i], ground), facings[i], 7);
                 person.AddBlot(new Vector2(1.2f, 0.28f), FolkBlotColor);
                 person.SetBlotAlpha(0.6f);
                 _hubFolk.Add(person);
