@@ -221,7 +221,8 @@ namespace SteamGame.Prototype
             Sfx.Play(Sound.BossDie);
             SlowMotion(1f, 0.2f);
             Shake(0.6f, 0.7f);
-            Flash(Color.white, 0.7f, 0.6f);
+            // 짧고 강한 섬광. 길게 남으면 쓰러지는 빛살이 뿌옇게 묻힌다.
+            Flash(Color.white, 0.6f, 0.3f);
             Sparks(position, color, 20, 9f);
             Sparks(position, Color.white, 10, 6f);
         }

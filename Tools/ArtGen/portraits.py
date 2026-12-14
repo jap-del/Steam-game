@@ -1,8 +1,7 @@
 """Dialogue portraits: the head and shoulders of everyone who speaks in a cutscene (Portrait_<Sheet>).
 
 Each portrait is cut from the character's own first idle drawing, so it always matches the sprite. It sits on a
-transparent 48x48 canvas; the game draws it big inside the dialogue box. A small dark vignette is painted behind the
-figure so light characters (the light lord, the light self) still read against the box.
+transparent 48x48 canvas; the game draws it big inside a dark frame in the dialogue box.
 """
 import numpy as np
 
@@ -21,12 +20,12 @@ FOCUS = {
     'MidBoss': (0.58, 0.22, 0.5),
     'Boss': (None, 0.25, 0.42),
     'TwinSun': (0.48, 0.18, 0.42),
-    'TwinMoon': (0.68, 0.13, 0.42),
-    'LightLord': (0.52, 0.2, 0.36),
+    'TwinMoon': (0.48, 0.11, 0.42),
+    'LightLord': (0.61, 0.2, 0.22),
     'ClockKnight': (0.5, 0.2, 0.42),
     'ClockMaster': (0.5, 0.2, 0.38),
-    'DuskHunter': (0.66, 0.1, 0.42),
-    'SunGiant': (0.64, 0.3, 0.4),
+    'DuskHunter': (0.72, 0.135, 0.42),
+    'SunGiant': (0.64, 0.24, 0.4),
     'HungryShadow': (0.8, 0.55, 0.7),
     'EndlessNight': (0.5, 0.2, 0.36),
     'FirstChild': (None, None, 0.5),

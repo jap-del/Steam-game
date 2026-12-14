@@ -222,7 +222,9 @@ namespace SteamGame.Prototype
                 return;
             }
             string id = _game.SmokeSceneId;
-            if (id == null || _sceneShots.Contains(id) || !_game.SmokeSpokenLine) return;
+            // 인물의 대사가 없는 장면(마지막 보스)은 6초가 지난 뒤의 장면 설명에서 찍는다.
+            bool line = _game.SmokeSpokenLine || (_game.SmokeAnyLine && _game.SmokeSceneAge > 6f);
+            if (id == null || _sceneShots.Contains(id) || (!line && !SmokeHooks.HoldDialogue)) return;
 
             float now = Time.realtimeSinceStartup;
             if (!SmokeHooks.HoldDialogue)

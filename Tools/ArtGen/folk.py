@@ -129,7 +129,8 @@ def draw_folk(p, elder=True, look=None):
         cv.capsule(hdx - 3.6, hdy - 4.0, hdx + 4.4, hdy - 4.3, 0.7, 0.7, sash, z=6.15, grp=7)
         cv.ellipse(hdx - 3.2, hdy - 1.0, 2.0, 2.6, 'hair', z=5.8, grp=7, bias=0.05)
     elif head == 'bun':
-        cv.ellipse(hdx - 0.6, hdy - 1.6, 5.0, 4.0, 'hair', z=5.6, grp=7, bias=0.05)
+        # hair swept back from the face so the face reads from the side
+        cv.ellipse(hdx - 2.0, hdy - 2.8, 4.2, 3.2, 'hair', z=5.6, grp=7, bias=0.05)
         cv.ellipse(hdx - 4.4, hdy - 4.4, 2.6, 2.4, 'hair', z=5.65, grp=7, bias=0.1)
         cv.capsule(hdx - 2.0, hdy + 0.5, hdx - 3.5, hdy + 4.5, 1.2, 0.9, 'hair', z=5.55, grp=7)
         cv.px(hdx - 2.8, hdy - 6.2, hexc('#f4d060'), top=True)

@@ -678,6 +678,8 @@ namespace SteamGame.Prototype
                 height = Mathf.Max(height, PortraitFrameSize(height) + Mathf.Round(Ui.U(20f)));
             }
             var panel = new Rect(Mathf.Round((Screen.width - width) * 0.5f), Mathf.Round(Screen.height - bar - Ui.U(16f) - height), width, height);
+            // 컷신 대사창은 거의 불투명하게: 뒤의 벽돌이나 금줄 무늬가 글자 뒤로 비치지 않게 한다.
+            Ui.Fill(panel, Ui.Alpha(Ui.Ink, 0.88f), Ui.U(4f));
             Ui.Panel(panel, 1f);
 
             float pad = Ui.U(16f);

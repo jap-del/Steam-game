@@ -1147,13 +1147,8 @@ namespace SteamGame.Prototype
             SpriteRenderer fade = GroundArt.Place("EdgeShade", parent, GroundArt.Fade, new Vector2(x, middle), new Color(0f, 0f, 0f, cast ? 0.4f : 0.55f), cast ? -1 : 1);
             fade.transform.localScale = new Vector3(height * GroundArt.PixelsPerUnit, EdgeShadeWidth / 0.5f, 1f);
             fade.transform.localRotation = Quaternion.Euler(0f, 0f, fadeDir > 0 ? -90f : 90f);
-            // 가장자리 한 줄은 어둡게, 왼쪽을 보는 면은 그 안쪽 한 줄을 밝게.
+            // 가장자리 한 줄은 어둡게. 밝은 줄은 이음매처럼 보여서 두지 않는다.
             PrototypeArt.CreateBox("EdgeLine", parent, new Vector2(x + solidSide * px * 0.5f, middle), new Vector2(px, height), new Color(0f, 0f, 0f, 0.7f), 1);
-            // 방 끝 벽에는 밝은 줄을 두지 않는다(이음매처럼 보인다).
-            if (solidSide > 0 && !cast)
-            {
-                PrototypeArt.CreateBox("EdgeLit", parent, new Vector2(x + px * 1.5f, middle), new Vector2(px, height), new Color(1f, 1f, 1f, 0.12f), 1);
-            }
         }
 
         /// <summary>
