@@ -597,7 +597,7 @@ namespace SteamGame.Prototype
             BuildShop(parent);
             BuildPlates(parent);
 
-            _gate = Gate.Create("ExitDoor", parent, _layout.ExitPosition, StageBuilder.Look, StageBuilder.GateOpenColor, true);
+            _gate = Gate.Create("ExitDoor", parent, _layout.ExitPosition, StageBuilder.Look, StageBuilder.GateOpenColor, true, StageBuilder.LampColor);
             _door = _gate.Frame;
 
             SetUpCamera(playerGo.transform);
@@ -1201,11 +1201,12 @@ namespace SteamGame.Prototype
             for (int i = 0; i < lamps.Length; i++)
             {
                 var at = new Vector2(stallLeft + lamps[i] / ArtLibrary.PixelsPerUnit, lampY);
-                SpriteRenderer light = HazardArt.Create("ShopLamp", parent, at, new Vector2(3.2f, 3.2f), HazardArt.Soft, LampGlow, -7);
+                SpriteRenderer light = HazardArt.Create("ShopLamp", parent, at, new Vector2(3.6f, 3.6f), HazardArt.Glow, LampGlow, -7);
                 light.gameObject.AddComponent<LampFlicker>();
             }
 
-            _merchant = CutsceneActor.Create("Merchant", parent, "Merchant", new Vector2(right + 4.2f, ground), -1, 7);
+            // 상인은 천막 안 오른쪽 끝, 마지막 물건과 기둥 사이에 선다.
+            _merchant = CutsceneActor.Create("Merchant", parent, "Merchant", new Vector2(right + 1.55f, ground), -1, 7);
             _merchantPose = null;
         }
 
@@ -1305,14 +1306,14 @@ namespace SteamGame.Prototype
             // 난이도 문은 늘 열려 있고, 소용돌이가 그 난이도의 색으로 빛난다.
             for (int i = 0; i < _layout.DifficultyDoors.Count && i < Difficulty.Levels.Length; i++)
             {
-                Gate door = Gate.Create("DifficultyDoor", parent, _layout.DifficultyDoors[i], StageBuilder.Look, Difficulty.Levels[i].DoorColor, false);
+                Gate door = Gate.Create("DifficultyDoor", parent, _layout.DifficultyDoors[i], StageBuilder.Look, Difficulty.Levels[i].DoorColor, false, StageBuilder.LampColor);
                 door.SetOpen(true);
             }
 
             if (_layout.HasEventDoor)
             {
                 // 이벤트나 DLC가 생기면 여는 문. 지금은 창살로 잠겨 있다.
-                Gate eventDoor = Gate.Create("EventDoor", parent, _layout.EventDoor, StageBuilder.Look, EventDoorLockedColor, true);
+                Gate eventDoor = Gate.Create("EventDoor", parent, _layout.EventDoor, StageBuilder.Look, EventDoorLockedColor, true, StageBuilder.LampColor);
                 eventDoor.SetOpen(false);
             }
 

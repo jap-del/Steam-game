@@ -234,6 +234,11 @@ namespace SteamGame.Prototype
             float edge = Mathf.Max(1f, Mathf.Round(Ui.U(1f)));
             bool armed = Time.unscaledTime <= _menuArmedUntil;
 
+            // 메뉴 뒤를 부드럽게 어둡게 해서 해와 하늘이 밝아도 글자가 잘 보이게 한다.
+            float listHeight = count * (itemHeight + gap) + (_titleItems.Contains(TitleItem.Continue) ? continueExtra : 0f);
+            var shade = new Rect(left - Ui.U(70f), top - Ui.U(26f), width + Ui.U(140f), listHeight + Ui.U(52f));
+            Ui.Glow(shade, Ui.Alpha(Ui.Ink, 0.6f * alpha));
+
             float y = top;
             for (int i = 0; i < count; i++)
             {
@@ -277,7 +282,8 @@ namespace SteamGame.Prototype
 
                 if (kind == TitleItem.Continue)
                 {
-                    Ui.Text(item.center.x, item.y + itemHeight - Ui.U(3f), SaveSummary(_titleSave), 8f, Ui.Alpha(Ui.Gold, 0.85f * itemAlpha), false, TextAnchor.UpperCenter);
+                    Color summary = selected ? new Color(1f, 0.96f, 0.86f, 1f) : Ui.Gold;
+                    Ui.Text(item.center.x, item.y + itemHeight - Ui.U(3f), SaveSummary(_titleSave), 8f, Ui.Alpha(summary, 0.9f * itemAlpha), true, TextAnchor.UpperCenter);
                 }
                 else if (kind == TitleItem.Sound)
                 {

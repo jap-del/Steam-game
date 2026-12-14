@@ -725,11 +725,11 @@ def back_forest():
         lit |= m & (dx < -half + 2) & (tier > 0.4)
         x += rng.uniform(16, 30)
     far |= _YY >= 262
-    solid(img, far, '#0b141c')
-    solid(img, lit & (_YY < 262), '#15232e')
+    solid(img, far, '#0e1a24')
+    solid(img, lit & (_YY < 262), '#1a2c3a')
     # mist between the layers
     mist = (_YY >= 250) & (_YY < 286) & ((_BAYER[_YY.astype(int) % 4, _XX.astype(int) % 4] + 0.47) < 0.55 - np.abs(_YY - 268) / 40)
-    solid(img, mist, '#1a2a34')
+    solid(img, mist, '#203440')
     # near broad-leaved trees: lumpy crowns, rimmed by moonlight on the upper left
     near = np.zeros((BACK_H, BACK_W), dtype=bool)
     for cx in (30, 128, 222, 318, 420):
@@ -759,54 +759,73 @@ def back_forest():
 
 
 def back_cradle():
+    """The sun's cradle: a colonnade of dark warm stone with gold trim, open to a dusk sky with far domes in haze.
+    Kept darker and cooler than the gold enemies so they stand out."""
     rng = np.random.default_rng(606)
     img = np.zeros((BACK_H, BACK_W, 4), dtype=np.uint8)
-    # far golden spires and domes in the haze
+    haze = ['#2e2440', '#3a2c4a', '#463454', '#523c5c']
+    # far domes and spires in violet haze, lit from above
     far = np.zeros((BACK_H, BACK_W), dtype=bool)
-    for (cx, hw, top) in ((40, 18, 226), (110, 8, 190), (180, 30, 240), (300, 10, 200), (360, 26, 232), (450, 7, 210)):
+    for (cx, hw, top, kind) in ((40, 26, 214, 'dome'), (112, 5, 176, 'spire'), (186, 34, 228, 'dome'), (262, 6, 190, 'spire'),
+                                (330, 22, 222, 'dome'), (402, 4, 200, 'spire'), (462, 30, 232, 'dome')):
         dx = wrap_dx(cx)
-        if hw < 12:
-            far |= (_YY >= top) & (np.abs(dx) <= 2 + (_YY - top) * hw / 40)
+        if kind == 'spire':
+            body = (_YY >= top) & (np.abs(dx) <= 1 + (_YY - top) * hw / 46)
         else:
-            far |= ((dx ** 2 / (hw * hw) + (_YY - top - hw) ** 2 / (hw * hw)) <= 1) | ((np.abs(dx) <= hw) & (_YY >= top + hw))
+            body = ((dx ** 2 / (hw * hw) + (_YY - top - hw) ** 2 / (hw * hw * 0.9)) <= 1) & (_YY <= top + hw)
+            body |= (np.abs(dx) <= hw) & (_YY > top + hw)
+            body |= (np.abs(dx) <= 1.5) & (_YY >= top - 10) & (_YY < top)
+        far |= body
     far |= _YY >= 300
-    fill(img, far, 0.5 + 0.3 * (np.sin(_XX * 0.3) > 0.7), ['#4a3420', '#523a24', '#5a4028', '#62462c'], dither=0.4)
-    stone = ['#2e2212', '#3a2c18', '#48381e', '#584526', '#6a542e', '#7e6538']
-    # entablature across the top
-    fill(img, (_YY >= 36) & (_YY < 50), 0.75 - 0.4 * (_YY >= 47), stone, dither=0.2)
-    fill(img, (_YY >= 50) & (_YY < 70), 0.35, stone)
-    fill(img, (_YY >= 70) & (_YY < 84), 0.55 - 0.3 * (_YY >= 81), stone, dither=0.2)
+    depth = np.clip((_YY - 170) / 220, 0, 1)
+    fill(img, far, 0.15 + 0.6 * depth, haze, dither=0.5)
+    rim = far & ~np.roll(far, 1, axis=0)
+    solid(img, rim & (_YY < 300), '#8a6a6e')
+    stone = ['#1a1216', '#24181c', '#302022', '#3e2a2a', '#4e3632', '#60443a']
+    gold = ['#5a3e16', '#7a5820', '#a07a2c', '#c8a040', '#e8c860']
+    # entablature: cornice, frieze with sun discs, architrave
+    fill(img, (_YY >= 34) & (_YY < 46), 0.85 - 0.5 * (_YY >= 43), stone, dither=0.2)
+    fill(img, (_YY >= 46) & (_YY < 49), 0.5, gold, dither=0)
+    fill(img, (_YY >= 49) & (_YY < 70), 0.3, stone)
+    dent = (_YY >= 49) & (_YY < 53) & ((_XX % 8) < 4)
+    fill(img, dent, 0.55, stone, dither=0)
+    fill(img, (_YY >= 70) & (_YY < 73), 0.55, gold, dither=0)
+    fill(img, (_YY >= 73) & (_YY < 86), 0.5 - 0.35 * (_YY >= 83), stone, dither=0.2)
     for fx in range(32, BACK_W, 64):
         dx, dy = wrap_dx(fx), _YY - 60
         rr = np.sqrt(dx ** 2 + dy ** 2)
-        fill(img, rr <= 7, 0.7 - rr / 14, ['#6a4e1c', '#8a6a26', '#a88432', '#c8a040'], dither=0.2)
-    # columns
+        ang = np.arctan2(dy, dx)
+        fill(img, (rr <= 9) & (np.cos(ang * 8) > 0.3), 0.3, gold, dither=0)
+        fill(img, rr <= 5.5, 0.9 - rr / 9, gold, dither=0.2)
+    # columns: round shafts, lit from the upper left, gold bands
     for cx in (64, 192, 320, 448):
         dx = wrap_dx(cx)
-        shaft = (np.abs(dx) <= 13) & (_YY >= 98) & (_YY < 374)
-        cyl = 0.55 - dx / 13 * 0.35
-        fill(img, shaft, cyl, stone, dither=0.3)
-        flute = shaft & (np.abs(((dx + 13) % 6) - 0) < 1)
-        darken(img, flute, 0.78)
-        cap = (np.abs(dx) <= 20) & (_YY >= 84) & (_YY < 98)
-        fill(img, cap, 0.8 - (_YY - 84) / 30, stone)
-        base = (np.abs(dx) <= 18) & (_YY >= 374) & (_YY < 388)
-        fill(img, base, 0.6, stone)
-        band = (np.abs(dx) <= 14) & (np.abs(_YY - 140) <= 2)
-        fill(img, band, 0.6, ['#6a4e1c', '#8a6a26', '#a88432'])
-    # hanging sun medallions between the columns
+        shaft = (np.abs(dx) <= 13) & (_YY >= 100) & (_YY < 372)
+        cyl = 0.62 - dx / 13 * 0.42 - (np.abs(dx) > 11) * 0.15
+        fill(img, shaft, cyl, stone, dither=0.35)
+        flute = shaft & (((dx + 13) % 6) < 1)
+        darken(img, flute, 0.8)
+        solid(img, shaft & (np.abs(dx + 11) < 1), '#7a5a3e')
+        cap = (np.abs(dx) <= 20 - (_YY - 86) * 0.4) & (_YY >= 86) & (_YY < 100)
+        fill(img, cap, 0.75 - (_YY - 86) / 30, stone, dither=0.2)
+        fill(img, cap & (_YY < 89), 0.6, gold, dither=0)
+        for by in (132, 330):
+            band = (np.abs(dx) <= 14) & (np.abs(_YY - by) <= 1.5)
+            fill(img, band, 0.6 - dx / 30, gold, dither=0)
+        base = (np.abs(dx) <= 18) & (_YY >= 372) & (_YY < 388)
+        fill(img, base, 0.65 - (_YY - 372) / 40, stone)
+    # hanging sun medallions between the columns, on fine chains
     for mx in (128, 256, 384, 0):
         dx = wrap_dx(mx)
-        solid(img, (np.abs(dx) < 1) & (_YY >= 84) & (_YY < 120), '#3a2c18')
-        rr = np.sqrt(dx ** 2 + (_YY - 130) ** 2)
-        ang = np.arctan2(_YY - 130, dx)
-        rays = (rr <= 15) & (np.cos(ang * 8) > 0.4)
-        fill(img, rays, 0.5, ['#5a4020', '#6a4e1c', '#8a6a26'], dither=0)
-        fill(img, rr <= 9, 0.8 - rr / 18, ['#6a4e1c', '#8a6a26', '#a88432', '#c8a040'], dither=0.2)
-    # low balustrade and floor
-    bal = (_YY >= 340) & (_YY < 374) & ((np.abs(((_XX) % 16) - 8) < 3) | (_YY < 346) | (_YY >= 368))
-    fill(img, bal, 0.4, stone)
-    fill(img, _YY >= 388, 0.3, stone)
+        solid(img, (np.abs(dx) < 1) & (_YY >= 86) & (_YY < 116) & ((_YY.astype(int) % 3) != 0), '#5a3e16')
+        rr = np.sqrt(dx ** 2 + (_YY - 128) ** 2)
+        ang = np.arctan2(_YY - 128, dx)
+        fill(img, (rr <= 14) & (rr > 9) & (np.cos(ang * 8) > 0.35), 0.4, gold, dither=0)
+        fill(img, rr <= 8, 0.95 - rr / 12, gold, dither=0.25)
+    # low balustrade and the floor
+    rail = (_YY >= 340) & (_YY < 372) & ((np.abs((_XX % 14) - 7) < 2.6) | (_YY < 345) | (_YY >= 367))
+    fill(img, rail, 0.42 + 0.3 * (_YY < 345), stone, dither=0.2)
+    fill(img, _YY >= 388, 0.25, stone)
     floor_shadow(img, 300)
     return img
 
@@ -820,7 +839,7 @@ BACKS = {
 SKIES = {
     'Canyon': ['#1a0c1e', '#2a1226', '#3e1a2a', '#582430', '#7a3434', '#a04a38', '#c4683e'],
     'Forest': ['#04050c', '#060912', '#080d18', '#0b121f', '#0f1826', '#131f2e'],
-    'Cradle': ['#2a1a10', '#3a2614', '#4e3418', '#66461e', '#806026', '#9a7a32'],
+    'Cradle': ['#141428', '#1e1c3a', '#2e2648', '#4a3452', '#6e4656', '#946052'],
 }
 
 

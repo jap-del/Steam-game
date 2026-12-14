@@ -726,7 +726,7 @@ namespace SteamGame.Prototype
                 Vector2 above = item.Position + Vector2.up * 2.6f;
                 if (item.Sold)
                 {
-                    DrawWorldTag(above, "판매 완료", null, Color.white, null, false, 0.5f);
+                    DrawWorldTag(above, "판매 완료", null, Color.white, null, false, 0.85f);
                     continue;
                 }
 

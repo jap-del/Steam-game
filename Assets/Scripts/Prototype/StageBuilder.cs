@@ -102,10 +102,16 @@ namespace SteamGame.Prototype
             public bool MoteBlink;
             /// <summary>바닥 이끼 띠 위에 풀포기를 듬성듬성 돋운다.</summary>
             public bool Grass;
+            /// <summary>문과 소품의 불빛 색(횃불은 주황, 버섯은 청록 등).</summary>
+            public Color LampColor;
+            /// <summary>구덩이 아래로 이어 칠하는 배경 그림 맨 아래의 색.</summary>
+            public Color PitColor;
         }
 
         private static readonly Theme Citadel = new Theme
         {
+            LampColor = new Color(1f, 0.62f, 0.3f, 0.3f),
+            PitColor = Hex("#11121c"),
             Look = "Citadel",
             GateOpen = new Color(0.45f, 1f, 0.75f, 1f),
             MoteColor = new Color(1f, 0.92f, 0.75f, 0.22f),
@@ -121,6 +127,8 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Sanctum = new Theme
         {
+            LampColor = new Color(1f, 0.85f, 0.5f, 0.28f),
+            PitColor = Hex("#1e1d28"),
             Look = "Sanctum",
             GateOpen = new Color(1f, 0.9f, 0.55f, 1f),
             MoteColor = new Color(1f, 0.95f, 0.7f, 0.32f),
@@ -137,6 +145,8 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Clocktower = new Theme
         {
+            LampColor = new Color(1f, 0.68f, 0.32f, 0.28f),
+            PitColor = Hex("#100b09"),
             Look = "Clock",
             GateOpen = new Color(1f, 0.72f, 0.38f, 1f),
             MoteColor = new Color(1f, 0.72f, 0.42f, 0.24f),
@@ -153,6 +163,8 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Canyon = new Theme
         {
+            LampColor = new Color(1f, 0.6f, 0.35f, 0.26f),
+            PitColor = Hex("#130a0e"),
             Look = "Canyon",
             GateOpen = new Color(1f, 0.62f, 0.42f, 1f),
             SkyBands = Hexes("#1a0c1e", "#2a1226", "#3e1a2a", "#582430", "#7a3434", "#a04a38", "#c4683e"),
@@ -171,6 +183,8 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Forest = new Theme
         {
+            LampColor = new Color(0.45f, 1f, 0.85f, 0.26f),
+            PitColor = Hex("#060b0f"),
             Look = "Forest",
             GateOpen = new Color(0.55f, 1f, 0.8f, 1f),
             SkyBands = Hexes("#04050c", "#060912", "#080d18", "#0b121f", "#0f1826", "#131f2e"),
@@ -190,9 +204,11 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Cradle = new Theme
         {
+            LampColor = new Color(1f, 0.78f, 0.35f, 0.3f),
+            PitColor = Hex("#170f12"),
             Look = "Cradle",
             GateOpen = new Color(1f, 0.85f, 0.45f, 1f),
-            SkyBands = Hexes("#2a1a10", "#3a2614", "#4e3418", "#66461e", "#806026", "#9a7a32"),
+            SkyBands = Hexes("#141428", "#1e1c3a", "#2e2648", "#4a3452", "#6e4656", "#946052"),
             MoteColor = new Color(1f, 0.75f, 0.35f, 0.4f),
             MoteDrift = new Vector2(0.05f, 0.35f),
             ArtSuffix = "Cradle",
@@ -261,6 +277,16 @@ namespace SteamGame.Prototype
 
         /// <summary>지금 지역에서 열린 문의 소용돌이 색.</summary>
         public static Color GateOpenColor => _theme.GateOpen;
+
+        /// <summary>지금 지역의 문과 소품 불빛 색.</summary>
+        public static Color LampColor => _theme.LampColor;
+
+        private static Color Hex(string hex)
+        {
+            Color color;
+            ColorUtility.TryParseHtmlString(hex, out color);
+            return color;
+        }
 
         private static Color[] Hexes(params string[] hexes)
         {
@@ -1135,6 +1161,9 @@ namespace SteamGame.Prototype
             {
                 SceneryArt.Place(name, strip.transform, new Vector2(x, GroundTop - BackSink), Color.white, -17);
             }
+            // 구덩이로 내려다보면 배경 그림 아래가 끊겨 보이지 않도록 그림 맨 아래 색으로 이어 칠한다.
+            const float pitDepth = 16f;
+            PrototypeArt.CreateBox("BackPit", strip.transform, new Vector2((from + to) * 0.5f, GroundTop - BackSink - pitDepth * 0.5f + 0.02f), new Vector2(to - from, pitDepth), _theme.PitColor, -17);
         }
 
         private static void Motes(Transform parent)
@@ -1189,7 +1218,7 @@ namespace SteamGame.Prototype
                     SpriteRenderer prop = SceneryArt.Place(name, parent, new Vector2(x, GroundTop - 0.06f), PropTint, -6);
                     if (prop == null) continue;
                     prop.flipX = Random.value < 0.5f;
-                    SceneryArt.Light(prop.transform, name, new Color(1f, 0.8f, 0.5f, 0.2f), 1.5f, -5, prop.flipX);
+                    SceneryArt.Light(prop.transform, name, _theme.LampColor, 1.6f, -5, prop.flipX);
                 }
             }
         }
@@ -1202,6 +1231,14 @@ namespace SteamGame.Prototype
             {
                 if (Mathf.Abs(x - layout.Plates[i].x) < 2.5f) return true;
             }
+            // 보스방에서는 보스가 서는 자리를 비워 둔다(보스 앞을 가리지 않게).
+            if (layout.Type == RoomType.Boss || layout.Type == RoomType.MidBoss)
+            {
+                for (int i = 0; i < layout.Enemies.Count; i++)
+                {
+                    if (Mathf.Abs(x - layout.Enemies[i].Feet.x) < 5f) return true;
+                }
+            }
             return false;
         }
 
@@ -1211,7 +1248,9 @@ namespace SteamGame.Prototype
         /// </summary>
         private static void Decorate(Transform parent, float x, float width, bool lightShafts = true)
         {
-            for (int i = 0; i < 3; i++)
+            // 지역 배경 그림이 있으면 예전의 벽돌 기둥과 나무줄기는 세우지 않는다(그림이 깊이를 맡는다).
+            int pillars = SceneryArt.Has("Back_" + _theme.Look) ? 0 : 3;
+            for (int i = 0; i < pillars; i++)
             {
                 if (_theme.Forest)
                 {

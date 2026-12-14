@@ -21,6 +21,8 @@ namespace SteamGame.Prototype
             renderer.sprite = art.Frame(0);
             renderer.color = color;
             renderer.sortingOrder = sortingOrder;
+            Material material = PrototypeArt.UnlitMaterial;
+            if (material != null) renderer.sharedMaterial = material;
             return renderer;
         }
 
@@ -29,14 +31,17 @@ namespace SteamGame.Prototype
             return ArtCatalog.Find(name) != null;
         }
 
-        /// <summary>그림 위의 불빛 자리마다 부드럽게 흔들리는 빛 번짐을 단다.</summary>
+        /// <summary>
+        /// 그림 위의 불빛 자리마다 둥글게 번지며 흔들리는 빛을 단다. 바닥 가까운 불빛은 빛이 땅속으로 번지지 않게 작게 단다.
+        /// </summary>
         public static void Light(Transform parent, string name, Color color, float size, int sortingOrder, bool flip = false)
         {
             Vector2[] lights = SceneryLights.For(name);
             for (int i = 0; i < lights.Length; i++)
             {
                 Vector2 at = flip ? new Vector2(-lights[i].x, lights[i].y) : lights[i];
-                SpriteRenderer glow = HazardArt.Create("Glow", parent, at, new Vector2(size, size), HazardArt.Soft, color, sortingOrder);
+                float fit = Mathf.Min(size, at.y * 2f + 0.3f);
+                SpriteRenderer glow = HazardArt.Create("Glow", parent, at, new Vector2(fit, fit), HazardArt.Glow, color, sortingOrder);
                 glow.gameObject.AddComponent<LampFlicker>();
             }
         }
@@ -105,11 +110,15 @@ namespace SteamGame.Prototype
             float halfWidth = halfHeight * _camera.aspect;
             Vector2 center = _camera.transform.position;
             float delta = Time.deltaTime;
+            // 카메라가 이 방을 비추지 않을 때(메인 화면 무대)는 알갱이를 숨긴다.
+            bool away = Mathf.Abs(center.y - transform.position.y) > 60f;
+            for (int i = 0; i < _motes.Count; i++) _motes[i].Renderer.enabled = !away;
+            if (away) return;
 
             while (_motes.Count < Count)
             {
                 var mote = new Mote();
-                mote.Renderer = HazardArt.Create("Mote", transform, Vector2.zero, new Vector2(Size, Size), HazardArt.Soft, Color, SortingOrder);
+                mote.Renderer = HazardArt.Create("Mote", transform, Vector2.zero, new Vector2(Size, Size), HazardArt.Glow, Color, SortingOrder);
                 Respawn(mote, center, halfWidth, halfHeight, true);
                 _motes.Add(mote);
             }
@@ -179,17 +188,17 @@ namespace SteamGame.Prototype
         /// feet(문 아래 가운데)에 문을 세운다. look은 지역 이름(Citadel, Sanctum, Clock, Canyon, Forest, Cradle),
         /// openColor는 열렸을 때 소용돌이 색. barred가 거짓이면 창살 없이 늘 열린 문이다.
         /// </summary>
-        public static Gate Create(string name, Transform parent, Vector2 feet, string look, Color openColor, bool barred)
+        public static Gate Create(string name, Transform parent, Vector2 feet, string look, Color openColor, bool barred, Color lampColor)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = feet;
             var gate = go.AddComponent<Gate>();
-            gate.Build(look, openColor, barred);
+            gate.Build(look, openColor, barred, lampColor);
             return gate;
         }
 
-        private void Build(string look, Color openColor, bool barred)
+        private void Build(string look, Color openColor, bool barred, Color lampColor)
         {
             _openColor = openColor;
             _seed = transform.position.x;
@@ -200,7 +209,7 @@ namespace SteamGame.Prototype
             {
                 _portal = SceneryArt.Place("GatePortal", transform, Vector2.zero, SealedTint, -2);
                 if (barred) _bars = SceneryArt.Place("GateBars", transform, Vector2.zero, Color.white, -1);
-                SceneryArt.Light(transform, frameName, new Color(1f, 0.75f, 0.4f, 0.28f), 1.6f, 2);
+                SceneryArt.Light(transform, frameName, lampColor, 1.8f, 2);
             }
             else
             {
@@ -209,8 +218,8 @@ namespace SteamGame.Prototype
                 _frame = PrototypeArt.CreateBox("Door", transform, new Vector2(0f, size.y * 0.5f), size, SealedTint, 1);
                 PixelSprites.Dress(_frame, "Door", size);
             }
-            _glow = HazardArt.Create("GateGlow", transform, new Vector2(0f, OpeningCenterY), new Vector2(3.6f, 4.4f), HazardArt.Soft, HazardArt.WithAlpha(openColor, 0f), -3);
-            _flash = HazardArt.Create("GateFlash", transform, new Vector2(0f, OpeningCenterY), new Vector2(3f, 3.6f), HazardArt.Soft, HazardArt.WithAlpha(Color.white, 0f), 3);
+            _glow = HazardArt.Create("GateGlow", transform, new Vector2(0f, OpeningCenterY + 0.2f), new Vector2(4.2f, 4.6f), HazardArt.Glow, HazardArt.WithAlpha(openColor, 0f), -3);
+            _flash = HazardArt.Create("GateFlash", transform, new Vector2(0f, OpeningCenterY), new Vector2(3f, 3.6f), HazardArt.Glow, HazardArt.WithAlpha(Color.white, 0f), 3);
         }
 
         /// <summary>열림 상태를 알린다. 매 프레임 불러도 된다. 처음 알린 상태는 연출 없이 바로 보인다.</summary>
@@ -269,12 +278,12 @@ namespace SteamGame.Prototype
                 _bars.color = HazardArt.WithAlpha(Color.white, 1f - gone);
                 _bars.enabled = gone < 0.999f;
             }
-            if (_glow != null) _glow.color = HazardArt.WithAlpha(_openColor, lit * (0.16f + 0.08f * pulse));
+            if (_glow != null) _glow.color = HazardArt.WithAlpha(_openColor, lit * (0.22f + 0.1f * pulse));
             if (_flash != null)
             {
-                float flash = _open && t < 1f ? Mathf.Sin(t * Mathf.PI) * 0.6f : 0f;
+                float flash = _open && t < 1f ? Mathf.Sin(t * Mathf.PI) * 0.75f : 0f;
                 _flash.color = HazardArt.WithAlpha(Color.Lerp(_openColor, Color.white, 0.6f), flash);
-                _flash.transform.localScale = new Vector3(3f + t * 2f, 3.6f + t * 2f, 1f);
+                _flash.transform.localScale = new Vector3(3f + t * 3f, 3.6f + t * 3f, 1f);
             }
         }
     }
