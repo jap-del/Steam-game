@@ -26,6 +26,8 @@ namespace SteamGame.Prototype
         public static System.Func<PlayerController, BotInput> Bot;
         /// <summary>컷신 대사를 누르지 않아도 넘긴다.</summary>
         public static bool AutoDialogue;
+        /// <summary>켜져 있으면 AutoDialogue라도 대사를 넘기지 않는다. 대사창을 찍는 동안 붙잡아 둔다.</summary>
+        public static bool HoldDialogue;
         /// <summary>체력이 0이 되면 쓰러지는 대신 다시 가득 찬다. 쓰러짐을 시험할 때는 끈다.</summary>
         public static bool Immortal;
         /// <summary>Immortal 덕분에 쓰러지지 않은 횟수.</summary>
@@ -36,6 +38,7 @@ namespace SteamGame.Prototype
         {
             Bot = null;
             AutoDialogue = false;
+            HoldDialogue = false;
             Immortal = false;
             SavedFromDeath = 0;
         }

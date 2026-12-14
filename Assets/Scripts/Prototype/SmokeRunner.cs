@@ -23,6 +23,10 @@ namespace SteamGame.Prototype
         private const float StepRealLimit = 300f;
         private const float TotalRealLimit = 60f * 60f;
         private const int MaxShots = 140;
+        /// <summary>이미 찍은 컷신들. 컷신마다 한 장만 찍는다.</summary>
+        private readonly HashSet<string> _sceneShots = new HashSet<string>();
+        private float _sceneHoldSince = -1f;
+        private float _sceneCompleteAt = -1f;
 
         private sealed class Issue
         {
@@ -143,6 +147,7 @@ namespace SteamGame.Prototype
             Application.logMessageReceived -= OnLog;
             SmokeHooks.Bot = null;
             SmokeHooks.AutoDialogue = false;
+            SmokeHooks.HoldDialogue = false;
             SmokeHooks.Immortal = false;
         }
 
@@ -204,6 +209,42 @@ namespace SteamGame.Prototype
             if (!condition) Fail(message);
         }
 
+        /// <summary>
+        /// 컷신마다 처음으로 인물이 말하는 대사에서 한 장 찍는다. 대사가 끝까지 써질 때까지 넘기지 않고 붙잡아 두어
+        /// 초상화, 대사, 조명, 위쪽 제목이 모두 보이는 순간을 담는다. 보스전 도중에 나온 장면도 찍힌다.
+        /// </summary>
+        private void WatchScenes()
+        {
+            if (_game == null || !_game.SmokeSceneRunning)
+            {
+                SmokeHooks.HoldDialogue = false;
+                _sceneHoldSince = -1f;
+                return;
+            }
+            string id = _game.SmokeSceneId;
+            if (id == null || _sceneShots.Contains(id) || !_game.SmokeSpokenLine) return;
+
+            float now = Time.realtimeSinceStartup;
+            if (!SmokeHooks.HoldDialogue)
+            {
+                SmokeHooks.HoldDialogue = true;
+                _sceneHoldSince = now;
+                _sceneCompleteAt = -1f;
+            }
+            if (_sceneCompleteAt < 0f && _game.SmokeLineComplete) _sceneCompleteAt = now;
+            bool ready = _sceneCompleteAt >= 0f && now - _sceneCompleteAt >= 0.4f;
+            if (!ready && now - _sceneHoldSince < 8f) return;
+
+            _sceneShots.Add(id);
+            if (!Application.isBatchMode && _shotCount < MaxShots)
+            {
+                _shotCount++;
+                ScreenCapture.CaptureScreenshot(Path.Combine(_shotDir, _shotCount.ToString("00") + "_scene-" + id + ".png"));
+            }
+            SmokeHooks.HoldDialogue = false;
+            _sceneHoldSince = -1f;
+        }
+
         /// <summary>화면을 캡처한다. 캡처가 실제로 찍힐 때까지 몇 프레임 기다려, 바로 뒤의 순간이동이 찍히지 않게 한다.</summary>
         private IEnumerator Shot(string label)
         {
@@ -228,6 +269,8 @@ namespace SteamGame.Prototype
                 Finish(1);
                 return;
             }
+
+            WatchScenes();
 
             // 게임이 원래 속도(1)로 돌 때만 빠르게 한다. 멈춤(0)과 타격 멈춤(작은 값)은 건드리지 않는다.
             if (_speed != 1f && Mathf.Approximately(Time.timeScale, 1f)) Time.timeScale = _speed;
@@ -720,7 +763,8 @@ namespace SteamGame.Prototype
                 return;
             }
             Vector2 p = player.Position;
-            if (p.y < StageBuilder.GroundTop - 8f || p.x < -3f || p.x > layout.Width + 3f) Fail("Player outside the room " + when + ": " + p);
+            // 구덩이에 빠지면 KillY 아래에서 되돌려 놓으므로, 떨어지는 중인 자리는 실패로 치지 않는다.
+            if (p.y < StageBuilder.KillY - 4f || p.x < -3f || p.x > layout.Width + 3f) Fail("Player outside the room " + when + ": " + p);
 
             IList<Enemy> enemies = _game.SmokeEnemies;
             for (int i = 0; i < enemies.Count; i++)
@@ -728,7 +772,7 @@ namespace SteamGame.Prototype
                 Enemy enemy = enemies[i];
                 if (enemy == null) continue;
                 Vector2 e = enemy.transform.position;
-                if (e.y < StageBuilder.GroundTop - 8f || e.x < -3f || e.x > layout.Width + 3f)
+                if (e.y < StageBuilder.KillY - 4f || e.x < -3f || e.x > layout.Width + 3f)
                 {
                     Fail("Enemy " + enemy.Kind + " outside the room " + when + ": " + e);
                 }
@@ -941,9 +985,8 @@ namespace SteamGame.Prototype
                     yield break;
                 }
             }
+            // 장면 사진은 WatchScenes가 첫 대사에서 찍는다.
             string id = _game.SmokeSceneId;
-            yield return Real(2.5f);
-            yield return Shot("scene-" + id);
             yield return Until(() => !_game.SmokeSceneRunning, 150f);
             if (!_waitOk)
             {

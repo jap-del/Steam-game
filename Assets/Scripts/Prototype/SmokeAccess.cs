@@ -17,6 +17,10 @@ namespace SteamGame.Prototype
         internal bool SmokeSceneRunning => SceneRunning;
         internal string SmokeSceneId => _sceneId;
         internal bool SmokeScenePending => _pendingScene != null;
+        /// <summary>컷신에서 인물이 말하는 대사가 떠 있는지(장면 설명이 아니라).</summary>
+        internal bool SmokeSpokenLine => SceneRunning && _lineActive && !string.IsNullOrEmpty(_lineSpeaker);
+        /// <summary>떠 있는 대사가 끝까지 써졌는지.</summary>
+        internal bool SmokeLineComplete => _lineActive && LineVisibleChars() >= _lineText.Length;
         internal bool SmokeChoicesOpen => _choices != null;
         internal bool SmokeRunCleared => _runCleared;
         internal bool SmokeOnTitle => _menu == MenuScreen.Title;

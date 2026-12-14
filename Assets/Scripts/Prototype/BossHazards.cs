@@ -64,6 +64,16 @@ namespace SteamGame.Prototype
             return hazard;
         }
 
+        /// <summary>방에 남은 공격 예고와 공격을 모두 지운다. 보스가 모두 쓰러지면 남은 공격이 컷신에 멈춰 보이거나 플레이어를 때리지 않게.</summary>
+        public static void ClearAll()
+        {
+            Hazard[] hazards = Object.FindObjectsByType<Hazard>(FindObjectsSortMode.None);
+            for (int i = 0; i < hazards.Length; i++)
+            {
+                if (hazards[i] != null) Destroy(hazards[i].gameObject);
+            }
+        }
+
         /// <summary>안쪽에 direction 쪽으로 흐르는 화살표를 띄운다. 길만 보여 주는 예고에 쓴다.</summary>
         public Hazard ShowDirection(int direction)
         {

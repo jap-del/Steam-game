@@ -30,7 +30,7 @@ namespace SteamGame.Prototype
             fx.Setup(renderer, CinematicFx.Kind.Rays, size, life, color);
             // 빛살 가운데의 하얀 섬광.
             SpriteRenderer core = HazardArt.Create("BossRaysCore", parent, position, Vector2.one, HazardArt.Glow, Color.white, sortingOrder + 1);
-            core.gameObject.AddComponent<CinematicFx>().Setup(core, CinematicFx.Kind.Flare, size * 0.45f, life * 0.6f, new Color(1f, 1f, 1f, 0.9f));
+            core.gameObject.AddComponent<CinematicFx>().Setup(core, CinematicFx.Kind.Flare, size * 0.16f, life * 0.35f, new Color(1f, 1f, 1f, 0.7f));
         }
 
         /// <summary>feet 위로 하늘에서 빛기둥이 내려선다. width는 굵기(유닛), life 동안 굵어졌다가 가늘어지며 사라진다.</summary>
@@ -111,7 +111,7 @@ namespace SteamGame.Prototype
                     float u = (x + 0.5f) / size * 2f - 1f;
                     float v = (y + 0.5f) / size * 2f - 1f;
                     float r = Mathf.Sqrt(u * u + v * v);
-                    float t = Mathf.Clamp01((r - 0.3f) / 0.75f);
+                    float t = Mathf.Clamp01((r - 0.22f) / 0.7f);
                     float a = t * t * (3f - 2f * t);
                     pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * a));
                 }
@@ -141,7 +141,7 @@ namespace SteamGame.Prototype
                     float spokes = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(angle * 12f), 6f);
                     float thin = Mathf.Pow(0.5f + 0.5f * Mathf.Cos(angle * 12f + Mathf.PI), 14f) * 0.6f;
                     float fall = Mathf.Clamp01(1f - r);
-                    float a = (spokes + thin) * fall * fall + Mathf.Clamp01(1f - r * 4f) * 0.8f;
+                    float a = (spokes + thin) * fall * fall * Mathf.Clamp01(r * 6f) + Mathf.Clamp01(1f - r * 8f) * 0.5f;
                     pixels[y * size + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(255f * Mathf.Clamp01(a)));
                 }
             }

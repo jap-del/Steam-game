@@ -41,7 +41,7 @@ namespace SteamGame.Prototype
         private const float LineBlipVolume = 0.12f;
         /// <summary>보스 컷신에서 화면 가장자리를 덮는 어둠의 색과 짙기.</summary>
         private static readonly Color SpotlightColor = new Color(0.02f, 0.012f, 0.05f, 1f);
-        private const float SpotlightStrength = 0.66f;
+        private const float SpotlightStrength = 0.8f;
         /// <summary>그림자는 언제나 2초 늦다.</summary>
         private const float EchoDelay = 2f;
         /// <summary>그림자 닻이 내려지는 마을의 스테이지. 3-6 다음의 4스테이지 거점이다.</summary>
@@ -388,7 +388,7 @@ namespace SteamGame.Prototype
         private static bool DialogueAdvancePressed()
         {
             // 자동 테스트에서는 누르지 않아도 넘어간다.
-            if (SmokeHooks.AutoDialogue) return true;
+            if (SmokeHooks.AutoDialogue) return !SmokeHooks.HoldDialogue;
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
             {
@@ -483,6 +483,8 @@ namespace SteamGame.Prototype
         /// <summary>방의 보스를 모두 쓰러뜨렸다. 그 방의 장면이 있으면 쓰러지는 연출 뒤에 띄운다.</summary>
         private void OnBossesDefeated()
         {
+            // 굴러오던 해나 내려치던 주먹처럼 보스가 남긴 공격은 보스와 함께 사라진다.
+            Hazard.ClearAll();
             string id = Story.BossScene(_stage, _room);
             bool queued = QueueScene(id, SceneDelayAfterBoss, SceneGroundWait);
             // 이미 본 장면이라 컷신이 없으면, 열쇠를 얻었다는 것만 알려 준다.

@@ -212,10 +212,10 @@ namespace SteamGame.Prototype
             if (!shadowReady)
             {
                 // 분신이 아직 나타나지 않았다. 칸 아래에 얼마나 찼는지 보여 준다.
-                float barTop = slotTop + slot + Ui.U(12f);
+                float barTop = slotTop + slot + Ui.U(14f);
                 float barWidth = slot * 3f + slotGap * 2f;
                 Ui.Bar(new Rect(left, barTop, barWidth, Ui.U(3f)), _player.ShadowFill, Ui.Accent, Ui.Alpha(Ui.Ink, 0.8f));
-                Ui.Text(left, barTop + Ui.U(5f), "분신이 깨어나는 중", 9f, Ui.Alpha(Ui.TextDim, 0.9f));
+                Ui.Text(left, barTop + Ui.U(7f), "분신이 깨어나는 중", 9f, Ui.Alpha(Ui.TextDim, 0.9f));
             }
         }
 

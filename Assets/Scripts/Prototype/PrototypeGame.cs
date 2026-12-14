@@ -1533,8 +1533,8 @@ namespace SteamGame.Prototype
                 if (_root != null)
                 {
                     Color rays = Color.Lerp(enemy.BaseColor, Color.white, 0.55f);
-                    rays.a = 0.8f;
-                    Cinematics.Rays(_root.transform, enemy.transform.position, rays, enemy.IsFinalBoss ? 16f : 12f, 2.4f);
+                    rays.a = 0.5f;
+                    Cinematics.Rays(_root.transform, enemy.transform.position, rays, enemy.IsFinalBoss ? 13f : 10f, 2.4f);
                 }
             }
             else Feel.EnemyDied(enemy.transform.position, enemy.BaseColor);
