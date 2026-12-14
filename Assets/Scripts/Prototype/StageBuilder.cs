@@ -328,6 +328,16 @@ namespace SteamGame.Prototype
         private const float DripScale = 1f;
         /// <summary>윗면 이끼가 블록 가장자리 밖으로 살짝 튀어나오는 정도.</summary>
         private const float CapOverhang = 0.0625f;
+        /// <summary>지역 윗면 띠(TerraTop_)에서 걷는 선 위로 솟은 부분과 아래로 내려온 부분(유닛). 그림에서 8픽셀과 16픽셀이다.</summary>
+        private const float TopAbove = 0.25f;
+        private const float TopBelow = 0.5f;
+        /// <summary>바닥 속 그늘: 윗면에서 이만큼 아래까지는 그림이 그대로 보이고, DepthDark부터는 구덩이 색에 잠긴다.</summary>
+        private const float DepthClear = 0.6f;
+        private const float DepthDark = 4.6f;
+        /// <summary>드러난 옆면의 그늘이 번지는 너비(유닛).</summary>
+        private const float EdgeShadeWidth = 0.6f;
+        /// <summary>방 끝 벽은 바닥과 같은 그림이지만 조금 어둡게 해서 싸움 공간의 테두리로 보이게 한다.</summary>
+        private static readonly Color WallTint = new Color(0.78f, 0.78f, 0.84f, 1f);
 
         public static StageLayout Build(Transform parent, RoomType type, int stage, bool withDummy)
         {
@@ -376,6 +386,10 @@ namespace SteamGame.Prototype
                 float left = GroundSpans[i].x;
                 float right = GroundSpans[i].y;
                 Solid(parent, "Ground", new Vector2((left + right) * 0.5f, GroundTop - GroundDepth * 0.5f), new Vector2(right - left, GroundDepth));
+                DepthShade(parent, left, right);
+                const float wall = 0.01f;
+                if (left > wall) EdgeShade(parent, left, GroundTop, GroundTop - GroundDepth, 1);
+                if (right < layout.Width - wall) EdgeShade(parent, right, GroundTop, GroundTop - GroundDepth, -1);
                 GroundCap(parent, left, right, layout.Width);
                 if (_theme.Grass) Grass(parent, left, right);
             }
@@ -386,6 +400,12 @@ namespace SteamGame.Prototype
 
             Solid(parent, "WallLeft", new Vector2(-0.5f, GroundTop + 8f), new Vector2(1f, 34f));
             Solid(parent, "WallRight", new Vector2(layout.Width + 0.5f, GroundTop + 8f), new Vector2(1f, 34f));
+            if (HasTerrain)
+            {
+                // 방 끝 벽의 안쪽 면: 방 쪽 배경에 벽 그늘이 드리운다.
+                EdgeShade(parent, 0f, GroundTop + 25f, GroundTop - GroundDepth, -1, true);
+                EdgeShade(parent, layout.Width, GroundTop + 25f, GroundTop - GroundDepth, 1, true);
+            }
 
             if (_theme.SkyBands != null)
             {
@@ -1003,12 +1023,24 @@ namespace SteamGame.Prototype
         /// </summary>
         private static void Platform(Transform parent, float centerX, float height, float width)
         {
-            BoxCollider2D collider = Solid(parent, "Platform", new Vector2(centerX, GroundTop + height - PlatformThickness * 0.5f), new Vector2(width, PlatformThickness));
+            bool art = HasTerrain && SceneryArt.Has("Plat_" + _theme.Look);
+            BoxCollider2D collider = Solid(parent, "Platform", new Vector2(centerX, GroundTop + height - PlatformThickness * 0.5f), new Vector2(width, PlatformThickness),
+                art ? "Plat_" + _theme.Look : null);
             var effector = collider.gameObject.AddComponent<PlatformEffector2D>();
             effector.useOneWay = true;
             effector.surfaceArc = 170f;
             collider.usedByEffector = true;
             float top = GroundTop + height;
+            if (art)
+            {
+                // 지역 발판(널빤지, 대리석 판, 들보, 바위 턱, 이끼 낀 통나무, 금 테두리 판)은 윗면까지 그려져 있다. 양 끝에 마구리를 단다.
+                float middle = top - PlatformThickness * 0.5f;
+                SpriteRenderer rightEnd = SceneryArt.Place("PlatEnd_" + _theme.Look, parent, new Vector2(centerX + width * 0.5f, middle), Color.white, 0);
+                SpriteRenderer leftEnd = SceneryArt.Place("PlatEnd_" + _theme.Look, parent, new Vector2(centerX - width * 0.5f, middle), Color.white, 0);
+                if (leftEnd != null) leftEnd.flipX = true;
+                PrototypeArt.CreateBox("PlatformUnderside", parent, new Vector2(centerX, top - PlatformThickness - 0.06f), new Vector2(width * 0.9f, 0.12f), new Color(0f, 0f, 0f, 0.18f), -1);
+                return;
+            }
             Cap(parent, centerX - width * 0.5f, centerX + width * 0.5f, top);
             // 아랫면에 옅은 그늘을 두어 판이 두께를 갖고 떠 있는 것처럼 보이게 한다.
             PrototypeArt.CreateBox("PlatformUnderside", parent, new Vector2(centerX, top - PlatformThickness + 0.0625f), new Vector2(width, 0.125f), UndersideShade, 1);
@@ -1037,9 +1069,26 @@ namespace SteamGame.Prototype
             body.gameObject.AddComponent<GlassPlatform>().Build(collider, new[] { body, cap });
         }
 
-        private static BoxCollider2D Solid(Transform parent, string name, Vector2 center, Vector2 size)
+        /// <summary>
+        /// 이 지역의 지형 그림(Tools/ArtGen/terrain.py)이 있는지. 있으면 바닥, 벽, 블록, 발판을 지역 그림으로 그리고
+        /// 회색 벽돌 타일에 지역 색을 입히던 예전 방식은 쓰지 않는다.
+        /// </summary>
+        private static bool HasTerrain => _theme != null && !string.IsNullOrEmpty(_theme.Look) && SceneryArt.Has("Terra_" + _theme.Look);
+
+        private static BoxCollider2D Solid(Transform parent, string name, Vector2 center, Vector2 size, string tile = null)
         {
-            SpriteRenderer renderer = PixelSprites.CreateTiled(name, parent, center, size, "Stone", PixelSprites.PixelsPerUnit, _theme.Solid, 0);
+            SpriteRenderer renderer;
+            if (HasTerrain)
+            {
+                // 지역 그림은 색이 정해져 있다. 방 끝 벽은 바닥보다 조금 어둡게 둔다.
+                string art = tile ?? "Terra_" + _theme.Look;
+                Color tint = name.StartsWith("Wall") ? WallTint : Color.white;
+                renderer = PixelSprites.CreateTiled(name, parent, center, size, art, PixelSprites.PixelsPerUnit, tint, 0);
+            }
+            else
+            {
+                renderer = PixelSprites.CreateTiled(name, parent, center, size, "Stone", PixelSprites.PixelsPerUnit, _theme.Solid, 0);
+            }
             var collider = renderer.gameObject.AddComponent<BoxCollider2D>();
             // 타일로 그린 스프라이트는 크기를 늘리지 않으므로 충돌체 크기를 직접 정한다.
             collider.size = size;
@@ -1050,7 +1099,60 @@ namespace SteamGame.Prototype
         /// <summary>밟을 수 있는 윗면에 이끼 띠를 얹는다. 충돌하지 않는다.</summary>
         private static void Cap(Transform parent, float left, float right, float top)
         {
+            if (HasTerrain)
+            {
+                // 지역 윗면 띠: 위쪽 TopAbove는 풀, 이끼, 장식 테두리(발이 살짝 묻힌다), 아래는 윗단과 흘러내린 이끼나 모래.
+                float height = TopAbove + TopBelow;
+                PixelSprites.CreateTiled("Top", parent, new Vector2((left + right) * 0.5f, top + TopAbove - height * 0.5f), new Vector2(right - left, height),
+                    "TerraTop_" + _theme.Look, PixelSprites.PixelsPerUnit, Color.white, 2);
+                return;
+            }
             PixelSprites.CreateTiled("Cap", parent, new Vector2((left + right) * 0.5f, top - CapHeight * 0.5f), new Vector2(right - left, CapHeight), "Cap", PixelSprites.PixelsPerUnit, _theme.Cap, 1);
+        }
+
+        /// <summary>
+        /// 바닥 속으로 내려갈수록 어두워진다. 윗면 바로 아래는 그림이 그대로 보이고, 4유닛쯤 아래부터는 구덩이 색에 잠긴다.
+        /// </summary>
+        private static void DepthShade(Transform parent, float left, float right)
+        {
+            if (!HasTerrain) return;
+            float width = right - left;
+            float fadeTop = GroundTop - DepthClear;
+            float fadeBottom = GroundTop - DepthDark;
+            Color dark = _theme.PitColor;
+            // GroundArt.Fade는 아래가 불투명한 0.5유닛 높이 그림이다.
+            SpriteRenderer fade = GroundArt.Place("DepthShade", parent, GroundArt.Fade, new Vector2((left + right) * 0.5f, fadeBottom), Ui.Alpha(dark, 0.94f), 1);
+            fade.transform.localScale = new Vector3(width * GroundArt.PixelsPerUnit, (fadeTop - fadeBottom) / 0.5f, 1f);
+            float deep = fadeBottom - (GroundTop - GroundDepth);
+            if (deep > 0f)
+            {
+                PrototypeArt.CreateBox("DepthDark", parent, new Vector2((left + right) * 0.5f, fadeBottom - deep * 0.5f), new Vector2(width, deep), Ui.Alpha(dark, 0.94f), 1);
+            }
+        }
+
+        /// <summary>
+        /// 드러난 옆면(구덩이 쪽 절벽, 블록의 옆, 방 끝 벽)에 그늘과 테두리 줄을 세워 덩어리가 두께를 갖게 한다.
+        /// solidSide는 x에서 어느 쪽이 단단한 덩어리인지(-1 왼쪽, 1 오른쪽).
+        /// cast가 아니면 그늘이 덩어리 안쪽으로 번지고(옆면 가장자리가 가장 어둡다), cast면 덩어리 밖, 방 쪽 배경으로 드리운다(방 끝 벽).
+        /// 빛이 왼쪽 위에서 오므로 왼쪽을 보는 면(덩어리가 오른쪽)에는 가장자리 안쪽에 밝은 줄을 한 줄 세운다.
+        /// </summary>
+        private static void EdgeShade(Transform parent, float x, float top, float bottom, int solidSide, bool cast = false)
+        {
+            if (!HasTerrain || top <= bottom) return;
+            float height = top - bottom;
+            float middle = (top + bottom) * 0.5f;
+            const float px = 1f / 32f;
+            int fadeDir = cast ? -solidSide : solidSide;
+            // GroundArt.Fade는 아래(기준점)가 진하고 위(+y)로 옅어진다. 옅어지는 쪽이 fadeDir을 향하게 돌린다.
+            SpriteRenderer fade = GroundArt.Place("EdgeShade", parent, GroundArt.Fade, new Vector2(x, middle), new Color(0f, 0f, 0f, cast ? 0.4f : 0.55f), cast ? -1 : 1);
+            fade.transform.localScale = new Vector3(height * GroundArt.PixelsPerUnit, EdgeShadeWidth / 0.5f, 1f);
+            fade.transform.localRotation = Quaternion.Euler(0f, 0f, fadeDir > 0 ? -90f : 90f);
+            // 가장자리 한 줄은 어둡게, 왼쪽을 보는 면은 그 안쪽 한 줄을 밝게.
+            PrototypeArt.CreateBox("EdgeLine", parent, new Vector2(x + solidSide * px * 0.5f, middle), new Vector2(px, height), new Color(0f, 0f, 0f, 0.7f), 1);
+            if (solidSide > 0)
+            {
+                PrototypeArt.CreateBox("EdgeLit", parent, new Vector2(x + px * 1.5f, middle), new Vector2(px, height), new Color(1f, 1f, 1f, 0.12f), 1);
+            }
         }
 
         /// <summary>
@@ -1071,7 +1173,12 @@ namespace SteamGame.Prototype
             SpriteRenderer shade = GroundArt.Place(name + "Shade", parent, GroundArt.Fade, new Vector2((left + right) * 0.5f, GroundTop), ContactShade, 1);
             shade.transform.localScale = new Vector3((right - left) * GroundArt.PixelsPerUnit, shadeHeight / 0.5f, 1f);
 
-            // 벽 밑동에 풀이 돋아 벽을 조금 타고 오른다.
+            // 옆면의 그늘과 테두리.
+            EdgeShade(parent, left, top, GroundTop, 1);
+            EdgeShade(parent, right, top, GroundTop, -1);
+
+            // 벽 밑동에 풀이 돋아 벽을 조금 타고 오른다(풀이 있는 지역만).
+            if (HasTerrain && !_theme.Grass) return;
             GroundArt.Place("Tuft", parent, GroundArt.Tuft, new Vector2(left, GroundTop - 0.03f), _theme.Cap, 2);
             GroundArt.Place("Tuft", parent, GroundArt.Tuft, new Vector2(right, GroundTop - 0.03f), _theme.Cap, 2, true);
         }
@@ -1079,6 +1186,8 @@ namespace SteamGame.Prototype
         /// <summary>윗면 양쪽 모서리에서 이끼가 옆면으로 흘러내린다. length는 흘러내리는 길이의 최대.</summary>
         private static void Drips(Transform parent, float left, float right, float top, float length)
         {
+            // 지역 윗면 띠에는 흘러내린 이끼나 모래가 그려져 있다. 금 테두리나 놋쇠 난간에는 이끼를 흘리지 않는다.
+            if (HasTerrain && !_theme.Grass) return;
             float scaleY = Mathf.Clamp(length / 0.5f, 0.3f, 2f) * DripScale;
             var scale = new Vector2(1f, scaleY);
             GroundArt.Place("MossDrip", parent, GroundArt.MossDrip, new Vector2(right, top - CapHeight * 0.4f), _theme.Cap, 1, false, scale);
@@ -1104,8 +1213,9 @@ namespace SteamGame.Prototype
             if (from < right) Cap(parent, from, right, GroundTop);
 
             const float wall = 0.01f;
-            if (left > wall) GroundArt.Place("MossDrip", parent, GroundArt.MossDrip, new Vector2(left, GroundTop - CapHeight * 0.4f), _theme.Cap, 1, true, new Vector2(1f, 1.6f));
-            if (roomWidth <= 0f || right < roomWidth - wall) GroundArt.Place("MossDrip", parent, GroundArt.MossDrip, new Vector2(right, GroundTop - CapHeight * 0.4f), _theme.Cap, 1, false, new Vector2(1f, 1.6f));
+            if (HasTerrain && !_theme.Grass) return;
+            if (left > wall) GroundArt.Place("MossDrip", parent, GroundArt.MossDrip, new Vector2(left, GroundTop - CapHeight * 0.4f), _theme.Cap, 2, true, new Vector2(1f, 1.6f));
+            if (roomWidth <= 0f || right < roomWidth - wall) GroundArt.Place("MossDrip", parent, GroundArt.MossDrip, new Vector2(right, GroundTop - CapHeight * 0.4f), _theme.Cap, 2, false, new Vector2(1f, 1.6f));
         }
 
         private static void Spawn(StageLayout layout, EnemyKind kind, float x, float heightAboveGround)
@@ -1186,7 +1296,7 @@ namespace SteamGame.Prototype
             for (float x = left + Random.Range(0.5f, 2f); x < right - 0.5f; x += Random.Range(1.5f, 4f))
             {
                 if (Covered(x)) continue;
-                GroundArt.Place("Tuft", parent, GroundArt.Tuft, new Vector2(x, GroundTop - 0.03f), _theme.Cap, 2, Random.value < 0.5f);
+                GroundArt.Place("Tuft", parent, GroundArt.Tuft, new Vector2(x, GroundTop - 0.03f), _theme.Cap, 3, Random.value < 0.5f);
             }
         }
 

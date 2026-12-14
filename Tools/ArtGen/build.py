@@ -20,6 +20,7 @@ import title
 import variants
 import shop
 import scenery
+import terrain
 from px import recolor
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets'))
@@ -434,6 +435,13 @@ def main():
     for name, img in scenery.all_backs().items():
         export_static(name, img, (0.0, 0.0))
     write_scenery_lights()
+
+    # Region terrain in final colours: tiled fills and tops (centre pivot), platform ends hang off their left edge.
+    for name, img in terrain.all_terrain().items():
+        if name.startswith('PlatEnd_'):
+            export_static(name, img, (0.0, img.shape[0] / 2.0))
+        else:
+            export_static(name, img)
 
     targets = {'Stone': 200, 'Cap': 212, 'Glass': 190}
     for name, fn in statics.ALL.items():

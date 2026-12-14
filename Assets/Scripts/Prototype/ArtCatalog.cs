@@ -298,6 +298,78 @@ namespace SteamGame.Prototype
                 case "Back_Cradle":
                     return new ArtSheetInfo("Back_Cradle", 512, 416, 0, 1, 1, false, 0f, 0f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Terra_Citadel":
+                    return new ArtSheetInfo("Terra_Citadel", 64, 64, 0, 1, 1, false, 32f, 32f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "TerraTop_Citadel":
+                    return new ArtSheetInfo("TerraTop_Citadel", 64, 24, 0, 1, 1, false, 32f, 12f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Plat_Citadel":
+                    return new ArtSheetInfo("Plat_Citadel", 64, 16, 0, 1, 1, false, 32f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "PlatEnd_Citadel":
+                    return new ArtSheetInfo("PlatEnd_Citadel", 8, 16, 0, 1, 1, false, 0f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Terra_Sanctum":
+                    return new ArtSheetInfo("Terra_Sanctum", 64, 64, 0, 1, 1, false, 32f, 32f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "TerraTop_Sanctum":
+                    return new ArtSheetInfo("TerraTop_Sanctum", 64, 24, 0, 1, 1, false, 32f, 12f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Plat_Sanctum":
+                    return new ArtSheetInfo("Plat_Sanctum", 64, 16, 0, 1, 1, false, 32f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "PlatEnd_Sanctum":
+                    return new ArtSheetInfo("PlatEnd_Sanctum", 8, 16, 0, 1, 1, false, 0f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Terra_Clock":
+                    return new ArtSheetInfo("Terra_Clock", 64, 64, 0, 1, 1, false, 32f, 32f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "TerraTop_Clock":
+                    return new ArtSheetInfo("TerraTop_Clock", 64, 24, 0, 1, 1, false, 32f, 12f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Plat_Clock":
+                    return new ArtSheetInfo("Plat_Clock", 64, 16, 0, 1, 1, false, 32f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "PlatEnd_Clock":
+                    return new ArtSheetInfo("PlatEnd_Clock", 8, 16, 0, 1, 1, false, 0f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Terra_Canyon":
+                    return new ArtSheetInfo("Terra_Canyon", 64, 64, 0, 1, 1, false, 32f, 32f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "TerraTop_Canyon":
+                    return new ArtSheetInfo("TerraTop_Canyon", 64, 24, 0, 1, 1, false, 32f, 12f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Plat_Canyon":
+                    return new ArtSheetInfo("Plat_Canyon", 64, 16, 0, 1, 1, false, 32f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "PlatEnd_Canyon":
+                    return new ArtSheetInfo("PlatEnd_Canyon", 8, 16, 0, 1, 1, false, 0f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Terra_Forest":
+                    return new ArtSheetInfo("Terra_Forest", 64, 64, 0, 1, 1, false, 32f, 32f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "TerraTop_Forest":
+                    return new ArtSheetInfo("TerraTop_Forest", 64, 24, 0, 1, 1, false, 32f, 12f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Plat_Forest":
+                    return new ArtSheetInfo("Plat_Forest", 64, 16, 0, 1, 1, false, 32f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "PlatEnd_Forest":
+                    return new ArtSheetInfo("PlatEnd_Forest", 8, 16, 0, 1, 1, false, 0f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Terra_Cradle":
+                    return new ArtSheetInfo("Terra_Cradle", 64, 64, 0, 1, 1, false, 32f, 32f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "TerraTop_Cradle":
+                    return new ArtSheetInfo("TerraTop_Cradle", 64, 24, 0, 1, 1, false, 32f, 12f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Plat_Cradle":
+                    return new ArtSheetInfo("Plat_Cradle", 64, 16, 0, 1, 1, false, 32f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "PlatEnd_Cradle":
+                    return new ArtSheetInfo("PlatEnd_Cradle", 8, 16, 0, 1, 1, false, 0f, 8f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
                 case "Door":
                     return new ArtSheetInfo("Door", 52, 84, 0, 1, 1, false, 26f, 42f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });
