@@ -19,7 +19,7 @@ namespace SteamGame.Prototype
     /// 6-6의 빛의 나를 쓰러뜨리고 문으로 나가면 클리어 화면이 나오고 첫 거점으로 돌아간다.
     /// Play를 누르면 메인 화면(PrototypeGameTitle.cs)이 먼저 뜨고, 새 게임이나 이어하기를 고른다.
     /// 판의 진행은 방에 들어갈 때마다 저장된다(RunSave.cs). 방은 판의 씨앗으로 만들어서 이어해도 같은 방이 나온다.
-    /// 보스를 쓰러뜨리거나 큰 사건이 있으면 인물이 움직이는 짧은 컷신이 나오고, 3-3을 넘으면 그림자 닻(체크포인트)이 생긴다
+    /// 보스를 쓰러뜨리거나 큰 사건이 있으면 인물이 움직이는 짧은 컷신이 나오고, 3-6을 넘어 4스테이지 마을에 들어가면 그림자 닻(체크포인트)이 생긴다
     /// (PrototypeGameStory.cs, PrototypeGameScenes.cs).
     /// </summary>
     public sealed partial class PrototypeGame : MonoBehaviour
@@ -447,6 +447,8 @@ namespace SteamGame.Prototype
         {
             RunSaveData data = BuildSaveData();
             if (data != null) RunSave.Write(data);
+            // 그림자 닻이 있는 마을에서 제단 강화를 받으면 닻에도 적는다. 닻으로 돌아와도 강화가 남는다.
+            WriteAnchorCheckpoint();
         }
 
         /// <summary>지금 판의 저장 내용. 저장할 판이 없으면(첫 거점, 클리어 화면) null. 그림자 닻도 같은 내용을 쓴다.</summary>

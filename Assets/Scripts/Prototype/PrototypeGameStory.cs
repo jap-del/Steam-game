@@ -17,11 +17,12 @@ namespace SteamGame.Prototype
     /// 장면의 대본은 코루틴(IEnumerator)이다. Unity의 코루틴 대신 여기서 프레임마다 한 걸음씩 돌려서(SceneTask),
     /// 건너뛸 때 바로 멈추고 정리할 수 있게 했다.
     ///
-    /// 그림자 닻: 3-3의 태엽 기사를 쓰러뜨리면 같은 순간을 되풀이하게 하던 태엽이 더는 감기지 않는다.
-    /// 그래서 그 뒤로는 쓰러져도 판의 처음으로 돌아가지 않고, 3-4 입구에 내려진 닻(검게 물든 태엽 열쇠)에서 다시 시작한다.
-    /// 닻에 처음 닿은 때(그 방에 들어온 때)의 체력, 골드, 강화로 돌아간다. 걸린 시간과 그림자 조각은 이어진다.
+    /// 그림자 닻: 3-3의 태엽 기사를 쓰러뜨리면 기사의 태엽 열쇠가 그림자에 닿아 검게 물든다.
+    /// 3-6을 깨고 4스테이지 마을(거점)에 들어가면 아이가 그 열쇠를 마을에 꽂는다. 이것이 그림자 닻이고, 판에 하나뿐이다.
+    /// 그 뒤로는 4스테이지, 5스테이지, 6스테이지 어디에서 쓰러져도 판의 처음이 아니라 4스테이지 마을에서 다시 시작한다.
+    /// 마을에 들어온 때의 체력, 골드, 강화로 돌아간다(마을의 제단에서 강화를 받았으면 그것도 남는다). 걸린 시간과 그림자 조각은 이어진다.
+    /// 1-1에서 3-6 사이에 쓰러지면 예전처럼 첫 거점에서 처음부터 한다.
     /// 닻은 판과 함께 저장되므로, 게임을 껐다가 이어해도 남는다(RunSave.cs). 판이 끝나면 지워진다.
-    /// 나중에 4스테이지 이후가 생기면 스테이지마다 X-1과 X-4에도 닻이 내려진다.
     /// </summary>
     public sealed partial class PrototypeGame
     {
@@ -37,8 +38,10 @@ namespace SteamGame.Prototype
         private const float SceneBarSlide = 0.4f;
         /// <summary>그림자는 언제나 2초 늦다.</summary>
         private const float EchoDelay = 2f;
-        /// <summary>3스테이지(멈춘 시계탑). 이 스테이지의 3-3을 넘으면 그림자 닻이 생긴다.</summary>
-        private const int AnchorStartStage = 3;
+        /// <summary>그림자 닻이 내려지는 마을의 스테이지. 3-6 다음의 4스테이지 거점이다.</summary>
+        private const int AnchorStage = 4;
+        /// <summary>닻은 마을 입구, 아이가 들어선 자리 조금 앞에 꽂힌다(마을 사람들이 그쪽을 보고 서 있다).</summary>
+        private const float AnchorOffset = 2.1f;
         private const float NoticeLifetime = 2.6f;
 
         private static readonly Vector2 AnchorSize = new Vector2(0.75f, 1.125f);
@@ -418,10 +421,10 @@ namespace SteamGame.Prototype
         {
             string id = Story.BossScene(_stage, _room);
             bool queued = QueueScene(id, SceneDelayAfterBoss, SceneGroundWait);
-            // 이미 본 장면이라 컷신이 없으면, 닻이 내려졌다는 것만 알려 준다.
+            // 이미 본 장면이라 컷신이 없으면, 열쇠를 얻었다는 것만 알려 준다.
             if (!queued && id == Story.ClockKnight && _player != null)
             {
-                ShowNotice("그림자 닻이 내려졌다", Ui.Accent);
+                ShowNotice("검게 물든 태엽 열쇠를 얻었다", Ui.Accent);
             }
         }
 
@@ -431,6 +434,10 @@ namespace SteamGame.Prototype
             if (_layout != null && _layout.Type == RoomType.Hub && _stage == 2)
             {
                 QueueScene(Story.FirstHub, SceneDelayOnEnter, SceneGroundWait);
+            }
+            if (_anchor != null && RoomHasAnchor())
+            {
+                QueueScene(Story.AnchorHub, SceneDelayOnEnter, SceneGroundWait);
             }
         }
 
@@ -444,12 +451,10 @@ namespace SteamGame.Prototype
 
         // ---- 그림자 닻 ----
 
-        /// <summary>지금 방에 그림자 닻이 내려지는지. 3-4, 그리고 앞으로 생길 4스테이지부터는 X-1과 X-4.</summary>
+        /// <summary>지금 방에 그림자 닻이 내려지는지. 4스테이지 마을(거점) 한 곳뿐이다.</summary>
         private bool RoomHasAnchor()
         {
-            if (_layout == null || _layout.Type == RoomType.Hub) return false;
-            if (_stage == AnchorStartStage) return _room == 4;
-            return _stage > AnchorStartStage && (_room == 1 || _room == 4);
+            return _layout != null && _layout.Type == RoomType.Hub && _stage == AnchorStage && _room == 0;
         }
 
         /// <summary>
@@ -460,13 +465,27 @@ namespace SteamGame.Prototype
         {
             if (!RoomHasAnchor()) return;
 
-            _anchorFeet = _layout.PlayerSpawn + Vector2.right * 1.8f;
+            _anchorFeet = _layout.PlayerSpawn + Vector2.right * AnchorOffset;
             _anchor = PrototypeArt.CreateBox("ShadowAnchor", parent, FeetToCenter(_anchorFeet, AnchorSize), AnchorSize, AnchorColor, 2);
             PixelSprites.Dress(_anchor, "WindKey", AnchorSize);
+            // 닻 둘레에 보랏빛이 천천히 숨 쉰다.
+            SpriteRenderer glow = HazardArt.Create("AnchorGlow", _anchor.transform, Vector2.zero, new Vector2(2.4f, 2.6f), HazardArt.Glow, Ui.Alpha(ShadowGlow, 0.35f), 1);
+            glow.gameObject.AddComponent<LampFlicker>();
 
+            WriteAnchorCheckpoint();
+            // 마을에 처음 들어온 때는 열쇠를 꽂는 장면이 알려 준다. 장면을 이미 봤으면 글로만 알린다.
+            if (announce && Story.Seen(Story.AnchorHub)) ShowNotice("그림자 닻을 내렸다", Ui.Accent);
+        }
+
+        /// <summary>
+        /// 지금 상태를 그림자 닻으로 적는다. 닻이 있는 마을에 들어왔을 때, 그리고 그 마을의 제단에서 강화를 받았을 때 부른다.
+        /// 그래서 닻으로 돌아와도 마을에서 받은 강화가 남고, 제단은 이미 쓴 채로 있다.
+        /// </summary>
+        private void WriteAnchorCheckpoint()
+        {
+            if (_anchor == null || !RoomHasAnchor()) return;
             RunSaveData data = BuildSaveData();
             if (data != null) RunSave.WriteCheckpoint(data);
-            if (announce) ShowNotice("그림자 닻에 닿았다", Ui.Accent);
         }
 
         /// <summary>쓰러졌지만 그림자 닻이 있다. 닻에 닿았던 때로 돌아간다. 걸린 시간과 그림자 조각은 이어진다.</summary>

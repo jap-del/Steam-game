@@ -29,13 +29,15 @@ namespace SteamGame.Prototype
         public const string Intro = "intro";
         /// <summary>1-6 다음, 2스테이지 거점에 처음 들어갈 때. 그림자를 되찾은 사람들이 맞아 준다.</summary>
         public const string FirstHub = "hub-2";
-        /// <summary>3-3 태엽 기사를 쓰러뜨렸을 때. 이 장면 뒤로 그림자 닻이 생긴다.</summary>
+        /// <summary>3-3 태엽 기사를 쓰러뜨렸을 때. 검게 물든 태엽 열쇠를 얻는다(그림자 닻이 될 열쇠).</summary>
         public const string ClockKnight = "3-3";
+        /// <summary>3-6 다음, 4스테이지 마을에 처음 들어갈 때. 마을에 태엽 열쇠를 꽂아 그림자 닻을 내린다.</summary>
+        public const string AnchorHub = "hub-4";
 
         /// <summary>있는 장면 전부. 보스 장면의 이름은 그 방의 번호와 같다.</summary>
         private static readonly string[] All =
         {
-            Intro, "1-3", "1-6", FirstHub, "2-3", "2-6", ClockKnight, "3-6",
+            Intro, "1-3", "1-6", FirstHub, "2-3", "2-6", ClockKnight, "3-6", AnchorHub,
             "4-3", "4-6", "5-3", "5-6", "6-3", "6-6",
         };
 

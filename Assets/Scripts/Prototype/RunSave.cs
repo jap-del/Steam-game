@@ -56,7 +56,7 @@ namespace SteamGame.Prototype
         }
 
         /// <summary>
-        /// 그림자 닻(체크포인트). 3-3을 넘은 뒤 닻이 있는 방에 들어오면 그때의 판을 여기에 따로 적어 둔다.
+        /// 그림자 닻(체크포인트). 4스테이지 마을에 들어오면(그 마을의 제단에서 강화를 받으면 다시) 그때의 판을 여기에 따로 적어 둔다.
         /// 쓰러지면 판의 처음이 아니라 이 내용으로 돌아간다. 없거나 읽을 수 없으면 null.
         /// </summary>
         public static RunSaveData LoadCheckpoint()

@@ -680,6 +680,16 @@ namespace SteamGame.Prototype
 
             // 2스테이지 거점에 처음 오면 사람들이 맞아 주는 장면이 나온다.
             if (type == RoomType.Hub && stage == 2) yield return WaitScene(Story.FirstHub, true, "first hub scene");
+            // 4스테이지 마을에 처음 오면 아이가 태엽 열쇠를 꽂아 그림자 닻을 내리는 장면이 나온다.
+            if (type == RoomType.Hub && stage == 4)
+            {
+                yield return WaitScene(Story.AnchorHub, true, "anchor village scene");
+                Check(_game.SmokeHasAnchor, "The stage 4 village has no shadow anchor.");
+            }
+            else if (_game.SmokeHasAnchor)
+            {
+                Fail("Shadow anchor in " + stage + "-" + room + " (it belongs only to the stage 4 village).");
+            }
 
             yield return Game(1.5f, 6f);
             CheckSanity(layout, "after 1.5s");
@@ -851,6 +861,12 @@ namespace SteamGame.Prototype
                     _game.SmokeChoose(0);
                     yield return Frames(2);
                     Check(_game.SmokeAltarUsed && !_game.SmokeChoicesOpen, "Choosing an altar upgrade did not work.");
+                    if (stage == 4)
+                    {
+                        RunSaveData anchor = RunSave.LoadCheckpoint();
+                        Check(anchor != null && anchor.Stage == 4 && anchor.Room == 0 && anchor.AltarUsed,
+                            "The anchor checkpoint did not keep the altar upgrade taken in the stage 4 village.");
+                    }
                 }
             }
         }
@@ -972,28 +988,36 @@ namespace SteamGame.Prototype
 
         private IEnumerator AnchorDeathStep()
         {
+            // 그림자 닻은 4스테이지 마을 하나뿐이다. 5스테이지, 6스테이지 마을에 들어가도 닻은 4스테이지에 남는다.
             RunSave.Delete();
-            _game.SmokeGoTo(4, 1);
+            _game.SmokeGoTo(4, 0);
             yield return WaitIntroAndFrames();
-            Check(_game.SmokeHasAnchor, "4-1 has no shadow anchor.");
-            Check(RunSave.LoadCheckpoint() != null, "Entering 4-1 did not write the anchor checkpoint.");
-            _game.SmokeGoTo(4, 2);
+            Check(_game.SmokeHasAnchor, "The stage 4 village has no shadow anchor.");
+            RunSaveData anchor = RunSave.LoadCheckpoint();
+            Check(anchor != null && anchor.Stage == 4 && anchor.Room == 0, "Entering the stage 4 village did not write the anchor checkpoint.");
+            _game.SmokeGoTo(5, 0);
             yield return WaitIntroAndFrames();
+            _game.SmokeGoTo(6, 1);
+            yield return WaitIntroAndFrames();
+            anchor = RunSave.LoadCheckpoint();
+            Check(anchor != null && anchor.Stage == 4 && anchor.Room == 0, "The anchor checkpoint moved away from the stage 4 village.");
             yield return Die();
-            yield return Until(() => _game.SmokeStage == 4 && _game.SmokeRoom == 1 && _game.Player != null && _game.Player.Health > 0, 6f);
-            Check(_waitOk, "Dying in 4-2 did not return to the anchor at 4-1 (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");
+            yield return Until(() => _game.SmokeStage == 4 && _game.SmokeRoom == 0 && _game.Player != null && _game.Player.Health > 0, 6f);
+            Check(_waitOk, "Dying in 6-1 did not return to the anchor in the stage 4 village (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");
             yield return Real(1f);
             yield return Shot("back-at-anchor");
         }
 
         private IEnumerator EarlyDeathStep()
         {
+            // 4스테이지 마을 전(3-3을 넘었어도)에 쓰러지면 첫 거점에서 처음부터 한다.
             RunSave.Delete();
-            _game.SmokeGoTo(1, 2);
+            _game.SmokeGoTo(3, 5);
             yield return WaitIntroAndFrames();
+            Check(RunSave.LoadCheckpoint() == null, "There is an anchor checkpoint before the stage 4 village.");
             yield return Die();
             yield return Until(() => _game.SmokeStage == 1 && _game.SmokeRoom == 0 && _game.Player != null, 6f);
-            Check(_waitOk, "Dying in 1-2 did not restart at the first hub (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");
+            Check(_waitOk, "Dying in 3-5 did not restart at the first hub (now " + _game.SmokeStage + "-" + _game.SmokeRoom + ").");
         }
 
         private IEnumerator Die()

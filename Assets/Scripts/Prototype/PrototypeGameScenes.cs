@@ -54,6 +54,7 @@ namespace SteamGame.Prototype
             {
                 case Story.Intro: return IntroScene();
                 case Story.FirstHub: return FirstHubScene();
+                case Story.AnchorHub: return AnchorHubScene();
                 case "1-3": return GatekeeperScene();
                 case "1-6": return GuardianScene();
                 case "2-3": return TwinsScene();
@@ -398,7 +399,7 @@ namespace SteamGame.Prototype
             yield return SinkShadow();
         }
 
-        /// <summary>3-3 태엽 기사. 가슴의 태엽 열쇠가 튕겨 나와 바닥에 꽂히고, 그림자에 닿아 검게 물든다. 그림자 닻이 된다.</summary>
+        /// <summary>3-3 태엽 기사. 가슴의 태엽 열쇠가 튕겨 나와 바닥에 꽂히고, 그림자에 닿아 검게 물든다. 아이가 열쇠를 품에 넣는다(4스테이지 마을에서 닻이 된다).</summary>
         private IEnumerator ClockKnightScene()
         {
             yield return OpenBossScene();
@@ -435,7 +436,7 @@ namespace SteamGame.Prototype
             Sfx.Play(Sound.Anchor);
             BlastRing.Spawn(_sceneRoot.transform, keyFeet + Vector2.up * 0.5f, 0.9f, ShadowGlow, true);
             yield return Tween(0.8f, t => key.color = Color.Lerp(Color.white, AnchorColor, t));
-            yield return Say(ChildName, "이제... 처음으로 돌아가지 않는 거야?");
+            yield return Say(ChildName, "이 열쇠... 너한테 닿으니까 까매졌어. 가져가도 돼?");
 
             // 2초 뒤, 그림자가 고개를 끄덕인다.
             yield return Wait(EchoDelay - 0.6f);
@@ -443,9 +444,91 @@ namespace SteamGame.Prototype
             _shadow.Restart("nod");
             yield return Wait(1f);
             _shadow.Echo(_child, EchoMode.Mirror, EchoDelay);
+            // 아이가 열쇠를 뽑아 품에 넣는다.
+            _child.FaceTowards(keyFeet.x);
+            _child.Restart("bow");
+            yield return Wait(0.5f);
+            Sfx.Play(Sound.Chime, 0.6f);
+            Vector2 keyFrom = key.transform.position;
+            Vector2 keyTo = _child.Feet + Vector2.up * 0.8f;
+            yield return Tween(0.45f, t =>
+            {
+                key.transform.position = Vector3.Lerp(keyFrom, keyTo, t * t);
+                key.transform.localScale = Vector3.one * (1f - t * 0.7f);
+                key.color = Ui.Alpha(AnchorColor, 1f - t * t);
+            });
+            key.enabled = false;
+            _child.Play("idle");
             yield return PalmTouch(null);
-            yield return Narrate("그림자 닻이 내려졌다. 이제 쓰러져도 처음이 아니라, 다음 방의 닻에서 다시 시작한다.");
+            yield return Narrate("검게 물든 태엽 열쇠를 얻었다. 시계탑 너머의 마을에 꽂으면 그림자 닻이 될 것이다.");
             yield return SinkShadow();
+        }
+
+        /// <summary>
+        /// 4스테이지 마을. 3-3에서 얻은 검게 물든 태엽 열쇠를 아이가 마을 입구에 꽂는다. 그림자 닻이 된다.
+        /// 마을 사람들이 지켜보고, 그림자가 일어나 2초 늦게 고개를 끄덕인다.
+        /// </summary>
+        private IEnumerator AnchorHubScene()
+        {
+            if (_player == null || _anchor == null) yield break;
+            SetUpChildInRoom();
+            Vector2 keyFeet = _anchorFeet;
+            SpriteRenderer anchor = _anchor;
+            Color anchorColor = anchor.color;
+            anchor.color = Ui.Alpha(anchorColor, 0f);
+            _child.FaceTowards(keyFeet.x);
+            Focus(Vector2.Lerp(_child.Feet, keyFeet, 0.5f) + Vector2.up * 0.6f, 0.62f);
+            yield return Wait(0.6f);
+
+            // 아이가 몸을 숙여 열쇠를 땅에 꽂는다.
+            _child.WalkTo(keyFeet.x - Mathf.Sign(keyFeet.x - _child.Feet.x) * 0.75f, 1.6f);
+            yield return WaitWhile(() => _child.Moving);
+            _child.FaceTowards(keyFeet.x);
+            _child.Restart("bow");
+            yield return Wait(0.35f);
+            Vector3 low = new Vector3(keyFeet.x, keyFeet.y + AnchorSize.y * 0.5f, 0f);
+            Vector3 high = low + Vector3.up * 0.6f;
+            yield return Tween(0.35f, t =>
+            {
+                anchor.transform.position = Vector3.Lerp(high, low, t * t);
+                anchor.color = Ui.Alpha(anchorColor, Mathf.Clamp01(t * 2f));
+            });
+            Sfx.Play(Sound.Block);
+            Feel.Shake(0.12f, 0.2f);
+            for (int i = 0; i < 8; i++)
+            {
+                CutsceneMote.Spawn(_sceneRoot.transform, keyFeet, new Vector2(Random.Range(-1.4f, 1.4f), Random.Range(0.5f, 1.6f)), 0.07f,
+                    StageBuilder.LampColor, 0.5f, 12, -6f);
+            }
+            yield return Wait(0.4f);
+
+            // 열쇠에서 보랏빛이 퍼진다. 그림자 닻이 내려졌다.
+            Sfx.Play(Sound.Anchor);
+            Feel.Flash(new Color(0.6f, 0.4f, 1f, 1f), 0.3f, 0.5f);
+            BlastRing.Spawn(_sceneRoot.transform, keyFeet + Vector2.up * 0.5f, 2.2f, ShadowGlow, true);
+            for (int i = 0; i < 18; i++)
+            {
+                float angle = i / 18f * Mathf.PI * 2f;
+                var velocity = new Vector2(Mathf.Cos(angle), Mathf.Abs(Mathf.Sin(angle)) + 0.4f) * Random.Range(1f, 2.2f);
+                CutsceneMote.Spawn(_sceneRoot.transform, keyFeet + Vector2.up * 0.5f, velocity, 0.08f, new Color(0.75f, 0.55f, 1f, 1f), Random.Range(0.8f, 1.4f), 12);
+            }
+            _child.Play("idle");
+            yield return Wait(0.6f);
+            for (int i = 0; i < _hubFolk.Count; i++)
+            {
+                if (_hubFolk[i] != null) _hubFolk[i].FaceTowards(keyFeet.x);
+            }
+
+            yield return RaiseShadow(-Mathf.RoundToInt(Mathf.Sign(keyFeet.x - _child.Feet.x)), true);
+            yield return Say(ChildName, "여기라면... 쓰러져도 다시 일어날 수 있어.");
+            yield return Wait(EchoDelay - 1f);
+            _shadow.StopEcho();
+            _shadow.Restart("nod");
+            yield return Wait(1f);
+            _shadow.Echo(_child, EchoMode.Mirror, EchoDelay);
+            yield return Narrate("그림자 닻을 내렸다. 이제 어디에서 쓰러져도 처음이 아니라 이 마을에서 다시 시작한다.");
+            yield return SinkShadow();
+            anchor.color = anchorColor;
         }
 
         /// <summary>3-6 시계탑의 주인. 십여 년 만에 종이 울리고, 해가 아주 조금 움직이고, 그림자가 아주 조금 길어진다.</summary>
