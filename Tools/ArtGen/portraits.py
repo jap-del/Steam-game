@@ -20,7 +20,7 @@ FOCUS = {
     'MidBoss': (0.58, 0.22, 0.5),
     'Boss': (None, 0.25, 0.42),
     'TwinSun': (0.48, 0.18, 0.42),
-    'TwinMoon': (0.48, 0.11, 0.42),
+    'TwinMoon': (0.52, 0.16, 0.42),
     'LightLord': (0.61, 0.2, 0.22),
     'ClockKnight': (0.5, 0.2, 0.42),
     'ClockMaster': (0.5, 0.2, 0.38),

@@ -294,9 +294,11 @@ def twin(p, moon=False):
         cv.erase_ellipse(hx + 1, hy - 4, 10, 10, zmax=0.55)
     cv.ellipse(hx, hy, 6.2, 6.8, 'skin_d' if not moon else 'silver', z=5, grp=7, bias=0.05)
     if moon:
-        cv.ellipse(hx + 1.5, hy + 1, 4.5, 5, 'moonrobe', z=5.05, grp=7, bias=0.4)
-        cv.px(hx + 3, hy + 0.5, hexc('#ffffff'), top=True)
-        cv.px(hx + 5, hy + 0.5, hexc('#d2deff'), top=True)
+        # a pale helm with a dark visor slit and cold blue eyes, the mirror of the sun twin's visor
+        cv.ellipse(hx + 1.5, hy + 1, 4.5, 5, 'moonrobe', z=5.05, grp=7, bias=-0.1)
+        cv.rect(hx - 1, hy - 0.5, hx + 6.5, hy + 2, 'dark', z=5.15, grp=8, bevel=0)
+        cv.px(hx + 3, hy + 0.5, hexc('#e8f0ff'), top=True)
+        cv.px(hx + 5, hy + 0.5, hexc('#8eaaff'), top=True)
         cv.poly([(hx - 7, hy - 3), (hx + 6, hy - 6), (hx + 7, hy - 2), (hx - 2, hy - 1)], 'silver', z=5.1, grp=8, bevel=1, flat=0.3)
     else:
         # helm with visor and flame crest
