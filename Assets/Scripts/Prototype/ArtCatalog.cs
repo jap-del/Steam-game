@@ -202,6 +202,102 @@ namespace SteamGame.Prototype
                 case "ShopRug":
                     return new ArtSheetInfo("ShopRug", 448, 10, 0, 1, 1, false, 224f, 5f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Gate_Citadel":
+                    return new ArtSheetInfo("Gate_Citadel", 72, 104, 0, 1, 1, false, 36f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Gate_Sanctum":
+                    return new ArtSheetInfo("Gate_Sanctum", 72, 104, 0, 1, 1, false, 36f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Gate_Clock":
+                    return new ArtSheetInfo("Gate_Clock", 72, 104, 0, 1, 1, false, 36f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Gate_Canyon":
+                    return new ArtSheetInfo("Gate_Canyon", 72, 104, 0, 1, 1, false, 36f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Gate_Forest":
+                    return new ArtSheetInfo("Gate_Forest", 72, 104, 0, 1, 1, false, 36f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Gate_Cradle":
+                    return new ArtSheetInfo("Gate_Cradle", 72, 104, 0, 1, 1, false, 36f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "GatePortal":
+                    return new ArtSheetInfo("GatePortal", 72, 104, 0, 1, 1, false, 36f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "GateBars":
+                    return new ArtSheetInfo("GateBars", 72, 104, 0, 1, 1, false, 36f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Citadel_0":
+                    return new ArtSheetInfo("Prop_Citadel_0", 28, 40, 0, 1, 1, false, 14f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Citadel_1":
+                    return new ArtSheetInfo("Prop_Citadel_1", 36, 60, 0, 1, 1, false, 18f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Citadel_2":
+                    return new ArtSheetInfo("Prop_Citadel_2", 40, 44, 0, 1, 1, false, 20f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Sanctum_0":
+                    return new ArtSheetInfo("Prop_Sanctum_0", 26, 52, 0, 1, 1, false, 13f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Sanctum_1":
+                    return new ArtSheetInfo("Prop_Sanctum_1", 30, 56, 0, 1, 1, false, 15f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Sanctum_2":
+                    return new ArtSheetInfo("Prop_Sanctum_2", 30, 40, 0, 1, 1, false, 15f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Clock_0":
+                    return new ArtSheetInfo("Prop_Clock_0", 44, 30, 0, 1, 1, false, 22f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Clock_1":
+                    return new ArtSheetInfo("Prop_Clock_1", 20, 64, 0, 1, 1, false, 10f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Clock_2":
+                    return new ArtSheetInfo("Prop_Clock_2", 40, 36, 0, 1, 1, false, 20f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Canyon_0":
+                    return new ArtSheetInfo("Prop_Canyon_0", 44, 26, 0, 1, 1, false, 22f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Canyon_1":
+                    return new ArtSheetInfo("Prop_Canyon_1", 44, 64, 0, 1, 1, false, 22f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Canyon_2":
+                    return new ArtSheetInfo("Prop_Canyon_2", 48, 32, 0, 1, 1, false, 24f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Forest_0":
+                    return new ArtSheetInfo("Prop_Forest_0", 36, 34, 0, 1, 1, false, 18f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Forest_1":
+                    return new ArtSheetInfo("Prop_Forest_1", 40, 30, 0, 1, 1, false, 20f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Forest_2":
+                    return new ArtSheetInfo("Prop_Forest_2", 28, 40, 0, 1, 1, false, 14f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Cradle_0":
+                    return new ArtSheetInfo("Prop_Cradle_0", 30, 44, 0, 1, 1, false, 15f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Cradle_1":
+                    return new ArtSheetInfo("Prop_Cradle_1", 26, 34, 0, 1, 1, false, 13f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Prop_Cradle_2":
+                    return new ArtSheetInfo("Prop_Cradle_2", 24, 64, 0, 1, 1, false, 12f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Back_Citadel":
+                    return new ArtSheetInfo("Back_Citadel", 512, 416, 0, 1, 1, false, 0f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Back_Sanctum":
+                    return new ArtSheetInfo("Back_Sanctum", 512, 416, 0, 1, 1, false, 0f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Back_Clock":
+                    return new ArtSheetInfo("Back_Clock", 512, 416, 0, 1, 1, false, 0f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Back_Canyon":
+                    return new ArtSheetInfo("Back_Canyon", 512, 416, 0, 1, 1, false, 0f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Back_Forest":
+                    return new ArtSheetInfo("Back_Forest", 512, 416, 0, 1, 1, false, 0f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Back_Cradle":
+                    return new ArtSheetInfo("Back_Cradle", 512, 416, 0, 1, 1, false, 0f, 0f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
                 case "Door":
                     return new ArtSheetInfo("Door", 52, 84, 0, 1, 1, false, 26f, 42f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });

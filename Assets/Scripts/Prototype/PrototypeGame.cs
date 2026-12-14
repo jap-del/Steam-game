@@ -71,14 +71,12 @@ namespace SteamGame.Prototype
         private static readonly float[] IntroHeartbeats = { 0.15f, 0.7f, 1.15f, 1.45f };
         private const float BossBarFillTime = 0.7f;
 
-        private static readonly Color DoorLockedColor = new Color(0.45f, 0.2f, 0.2f, 1f);
         private static readonly Color DoorOpenColor = new Color(0.3f, 0.9f, 0.5f, 1f);
         private static readonly Color GoldColor = new Color(1f, 0.85f, 0.3f, 1f);
         private static readonly Color PlateIdleColor = new Color(0.2f, 0.4f, 0.5f, 1f);
         private static readonly Color PlatePressedColor = new Color(0.4f, 0.95f, 1f, 1f);
         private static readonly Color ShardColor = new Color(0.72f, 0.6f, 1f, 1f);
         private static readonly Color EventDoorLockedColor = new Color(0.3f, 0.3f, 0.36f, 1f);
-        private static readonly Vector2 HubDoorSize = new Vector2(1.6f, 2.6f);
         private static readonly Vector2 AltarSize = new Vector2(1.2f, 1.2f);
         private static readonly Color DenyColor = new Color(1f, 0.4f, 0.4f, 1f);
         private static readonly Color BossVignetteColor = new Color(0f, 0f, 0f, 1f);
@@ -140,6 +138,8 @@ namespace SteamGame.Prototype
         private StageLayout _layout;
         private PlayerController _player;
         private SpriteRenderer _door;
+        /// <summary>출구 문. 지역마다 생김새가 다르고, 방을 깨면 창살이 걷히며 열린다.</summary>
+        private Gate _gate;
         /// <summary>지금 방의 보스들. 쌍둥이 수문장은 둘이다.</summary>
         private readonly List<Enemy> _bosses = new List<Enemy>();
         /// <summary>보스 기믹의 힌트. 실패할수록 구체적으로 바뀐다.</summary>
@@ -364,10 +364,10 @@ namespace SteamGame.Prototype
             UpdateHub();
 
             bool doorOpen = IsDoorOpen();
-            _door.color = doorOpen ? DoorOpenColor : DoorLockedColor;
+            if (_gate != null) _gate.SetOpen(doorOpen);
             Feel.SetVignette(_bossEnraged ? RageVignetteColor : BossVignetteColor, _bosses.Count == 0 ? 0f : (_bossEnraged ? 0.75f : 0.55f));
 
-            Vector2 toDoor = _player.Position - (Vector2)_door.transform.position;
+            Vector2 toDoor = _player.Position - (_layout.ExitPosition + Vector2.up * 1.3f);
             if (doorOpen && Mathf.Abs(toDoor.x) < 1.1f && Mathf.Abs(toDoor.y) < 2f)
             {
                 _roomCleared = true;
@@ -597,9 +597,8 @@ namespace SteamGame.Prototype
             BuildShop(parent);
             BuildPlates(parent);
 
-            Vector2 doorSize = new Vector2(1.6f, 2.6f);
-            _door = PrototypeArt.CreateBox("ExitDoor", parent, FeetToCenter(_layout.ExitPosition, doorSize), doorSize, DoorLockedColor, 1);
-            PixelSprites.Dress(_door, "Door", doorSize);
+            _gate = Gate.Create("ExitDoor", parent, _layout.ExitPosition, StageBuilder.Look, StageBuilder.GateOpenColor, true);
+            _door = _gate.Frame;
 
             SetUpCamera(playerGo.transform);
             BuildHub(parent);
@@ -1301,19 +1300,20 @@ namespace SteamGame.Prototype
             if (_layout.Type != RoomType.Hub) return;
 
             // 첫 거점에는 닿아서 나가는 문이 없다. 난이도 문으로 들어가야 판이 시작된다.
-            if (!_layout.HasExit) _door.enabled = false;
+            if (!_layout.HasExit && _gate != null) _gate.gameObject.SetActive(false);
 
+            // 난이도 문은 늘 열려 있고, 소용돌이가 그 난이도의 색으로 빛난다.
             for (int i = 0; i < _layout.DifficultyDoors.Count && i < Difficulty.Levels.Length; i++)
             {
-                SpriteRenderer door = PrototypeArt.CreateBox("DifficultyDoor", parent, FeetToCenter(_layout.DifficultyDoors[i], HubDoorSize), HubDoorSize, Difficulty.Levels[i].DoorColor, 1);
-                PixelSprites.Dress(door, "Door", HubDoorSize);
+                Gate door = Gate.Create("DifficultyDoor", parent, _layout.DifficultyDoors[i], StageBuilder.Look, Difficulty.Levels[i].DoorColor, false);
+                door.SetOpen(true);
             }
 
             if (_layout.HasEventDoor)
             {
-                // 이벤트나 DLC가 생기면 여는 문. 지금은 잠겨 있다.
-                SpriteRenderer eventDoor = PrototypeArt.CreateBox("EventDoor", parent, FeetToCenter(_layout.EventDoor, HubDoorSize), HubDoorSize, EventDoorLockedColor, 1);
-                PixelSprites.Dress(eventDoor, "Door", HubDoorSize);
+                // 이벤트나 DLC가 생기면 여는 문. 지금은 창살로 잠겨 있다.
+                Gate eventDoor = Gate.Create("EventDoor", parent, _layout.EventDoor, StageBuilder.Look, EventDoorLockedColor, true);
+                eventDoor.SetOpen(false);
             }
 
             if (_layout.HasAltar)

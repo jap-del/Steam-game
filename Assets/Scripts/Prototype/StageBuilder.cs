@@ -90,10 +90,27 @@ namespace SteamGame.Prototype
             public bool SunHalo;
             /// <summary>이 지역 차림의 적 그림 판 이름 끝(Brute_Clock의 Clock). 비어 있으면 기본 그림(성채)을 쓴다.</summary>
             public string ArtSuffix;
+            /// <summary>문(Gate_), 배경(Back_), 바닥 소품(Prop_) 그림 이름 끝.</summary>
+            public string Look;
+            /// <summary>열린 문의 소용돌이 색.</summary>
+            public Color GateOpen;
+            /// <summary>바깥 지역의 하늘 색(위에서 아래로). 있으면 먼 벽 대신 하늘을 칠한다.</summary>
+            public Color[] SkyBands;
+            /// <summary>방 안을 떠다니는 빛 알갱이(먼지, 빛, 불티, 반딧불)의 색과 흐름.</summary>
+            public Color MoteColor;
+            public Vector2 MoteDrift;
+            public bool MoteBlink;
+            /// <summary>바닥 이끼 띠 위에 풀포기를 듬성듬성 돋운다.</summary>
+            public bool Grass;
         }
 
         private static readonly Theme Citadel = new Theme
         {
+            Look = "Citadel",
+            GateOpen = new Color(0.45f, 1f, 0.75f, 1f),
+            MoteColor = new Color(1f, 0.92f, 0.75f, 0.22f),
+            MoteDrift = new Vector2(0.12f, -0.04f),
+            Grass = true,
             Name = "무너진 성채",
             Solid = new Color(0.32f, 0.34f, 0.42f, 1f),
             Backdrop = new Color(0.13f, 0.14f, 0.2f, 1f),
@@ -104,6 +121,10 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Sanctum = new Theme
         {
+            Look = "Sanctum",
+            GateOpen = new Color(1f, 0.9f, 0.55f, 1f),
+            MoteColor = new Color(1f, 0.95f, 0.7f, 0.32f),
+            MoteDrift = new Vector2(0.04f, 0.12f),
             ArtSuffix = "Sanctum",
             Name = "빛의 성소",
             Solid = new Color(0.55f, 0.52f, 0.6f, 1f),
@@ -116,6 +137,10 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Clocktower = new Theme
         {
+            Look = "Clock",
+            GateOpen = new Color(1f, 0.72f, 0.38f, 1f),
+            MoteColor = new Color(1f, 0.72f, 0.42f, 0.24f),
+            MoteDrift = new Vector2(0.1f, 0.06f),
             ArtSuffix = "Clock",
             Name = "멈춘 시계탑",
             Solid = new Color(0.46f, 0.38f, 0.3f, 1f),
@@ -128,6 +153,12 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Canyon = new Theme
         {
+            Look = "Canyon",
+            GateOpen = new Color(1f, 0.62f, 0.42f, 1f),
+            SkyBands = Hexes("#1a0c1e", "#2a1226", "#3e1a2a", "#582430", "#7a3434", "#a04a38", "#c4683e"),
+            MoteColor = new Color(1f, 0.62f, 0.42f, 0.2f),
+            MoteDrift = new Vector2(0.7f, 0.04f),
+            Grass = true,
             ArtSuffix = "Canyon",
             Name = "황혼의 협곡",
             Solid = new Color(0.5f, 0.33f, 0.27f, 1f),
@@ -140,6 +171,13 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Forest = new Theme
         {
+            Look = "Forest",
+            GateOpen = new Color(0.55f, 1f, 0.8f, 1f),
+            SkyBands = Hexes("#04050c", "#060912", "#080d18", "#0b121f", "#0f1826", "#131f2e"),
+            MoteColor = new Color(0.78f, 1f, 0.5f, 0.65f),
+            MoteDrift = new Vector2(0.05f, 0.05f),
+            MoteBlink = true,
+            Grass = true,
             ArtSuffix = "Forest",
             Name = "첫 밤의 숲",
             Solid = new Color(0.22f, 0.27f, 0.3f, 1f),
@@ -152,6 +190,11 @@ namespace SteamGame.Prototype
 
         private static readonly Theme Cradle = new Theme
         {
+            Look = "Cradle",
+            GateOpen = new Color(1f, 0.85f, 0.45f, 1f),
+            SkyBands = Hexes("#2a1a10", "#3a2614", "#4e3418", "#66461e", "#806026", "#9a7a32"),
+            MoteColor = new Color(1f, 0.75f, 0.35f, 0.4f),
+            MoteDrift = new Vector2(0.05f, 0.35f),
             ArtSuffix = "Cradle",
             Name = "해의 요람",
             Solid = new Color(0.68f, 0.6f, 0.46f, 1f),
@@ -211,6 +254,22 @@ namespace SteamGame.Prototype
             if (string.IsNullOrEmpty(_theme.ArtSuffix)) return kind;
             string name = kind + "_" + _theme.ArtSuffix;
             return ArtCatalog.Find(name) != null ? name : kind;
+        }
+
+        /// <summary>지금 지역의 문, 배경, 소품 그림 이름 끝(Citadel, Sanctum, Clock, Canyon, Forest, Cradle).</summary>
+        public static string Look => _theme.Look;
+
+        /// <summary>지금 지역에서 열린 문의 소용돌이 색.</summary>
+        public static Color GateOpenColor => _theme.GateOpen;
+
+        private static Color[] Hexes(params string[] hexes)
+        {
+            var colors = new Color[hexes.Length];
+            for (int i = 0; i < hexes.Length; i++)
+            {
+                ColorUtility.TryParseHtmlString(hexes[i], out colors[i]);
+            }
+            return colors;
         }
 
         /// <summary>그 스테이지에서 카메라 뒤에 칠할 색.</summary>
@@ -284,22 +343,36 @@ namespace SteamGame.Prototype
                     break;
             }
 
+            // 풀과 소품은 꾸밈일 뿐이라, 방의 씨앗에서 이어지는 무작위 값(적과 상점 물건)을 바꾸지 않게 상태를 되돌린다.
+            Random.State decorKeep = Random.state;
             for (int i = 0; i < GroundSpans.Count; i++)
             {
                 float left = GroundSpans[i].x;
                 float right = GroundSpans[i].y;
                 Solid(parent, "Ground", new Vector2((left + right) * 0.5f, GroundTop - GroundDepth * 0.5f), new Vector2(right - left, GroundDepth));
                 GroundCap(parent, left, right, layout.Width);
+                if (_theme.Grass) Grass(parent, left, right);
             }
+            if (type != RoomType.Shop && type != RoomType.Hub) Props(parent, layout);
+            Random.state = decorKeep;
             GroundSpans.Clear();
             GroundCovers.Clear();
 
             Solid(parent, "WallLeft", new Vector2(-0.5f, GroundTop + 8f), new Vector2(1f, 34f));
             Solid(parent, "WallRight", new Vector2(layout.Width + 0.5f, GroundTop + 8f), new Vector2(1f, 34f));
 
-            // 방 뒤쪽을 덮는 먼 벽. 타일을 두 배 크기로 깔아서 멀리 있는 것처럼 보이게 한다.
-            PixelSprites.CreateTiled("FarWall", parent, new Vector2(layout.Width * 0.5f, GroundTop + 6f), new Vector2(layout.Width + 40f, 40f), "Stone", PixelSprites.PixelsPerUnit * 0.5f, _theme.FarWall, -20);
+            if (_theme.SkyBands != null)
+            {
+                SkyBands(parent, layout.Width);
+            }
+            else
+            {
+                // 방 뒤쪽을 덮는 먼 벽. 타일을 두 배 크기로 깔아서 멀리 있는 것처럼 보이게 한다.
+                PixelSprites.CreateTiled("FarWall", parent, new Vector2(layout.Width * 0.5f, GroundTop + 6f), new Vector2(layout.Width + 40f, 40f), "Stone", PixelSprites.PixelsPerUnit * 0.5f, _theme.FarWall, -20);
+            }
             Sky(parent, layout.Width);
+            BackStrip(parent, layout.Width);
+            Motes(parent);
             return layout;
         }
 
@@ -1012,6 +1085,124 @@ namespace SteamGame.Prototype
         private static void Spawn(StageLayout layout, EnemyKind kind, float x, float heightAboveGround)
         {
             layout.Enemies.Add(new EnemySpawn(kind, new Vector2(x, GroundTop + heightAboveGround)));
+        }
+
+        // ---- 지역 풍경 ----
+
+        /// <summary>배경 그림 한 장의 크기(유닛). Tools/ArtGen/scenery.py의 BACK_W, BACK_H와 같다.</summary>
+        private const float BackTileWidth = 16f;
+        /// <summary>배경 그림의 아래쪽 반 유닛은 바닥에 가려진다.</summary>
+        private const float BackSink = 0.5f;
+        /// <summary>배경이 카메라를 따라오는 정도. 1에 가까울수록 멀리 있는 것처럼 느리게 지나간다.</summary>
+        private const float BackParallax = 0.45f;
+        /// <summary>바닥 소품은 싸움 뒤에 있어서 조금 어둡게 둔다.</summary>
+        private static readonly Color PropTint = new Color(0.8f, 0.8f, 0.86f, 1f);
+
+        /// <summary>바깥 지역(협곡, 숲, 요람)의 하늘. 위에서 아래로 색이 바뀌는 띠를 촘촘히 깐다.</summary>
+        private static void SkyBands(Transform parent, float width)
+        {
+            Color[] stops = _theme.SkyBands;
+            const int bands = 24;
+            const float bottom = GroundTop - 3f;
+            const float top = GroundTop + 26f;
+            float height = (top - bottom) / bands;
+            for (int i = 0; i < bands; i++)
+            {
+                float t = i / (float)(bands - 1);
+                float k = (1f - t) * (stops.Length - 1);
+                int a = Mathf.Min(stops.Length - 2, Mathf.FloorToInt(k));
+                Color color = Color.Lerp(stops[a], stops[a + 1], k - a);
+                float y = bottom + (i + 0.5f) * height;
+                PrototypeArt.CreateBox("Sky", parent, new Vector2(width * 0.5f, y), new Vector2(width + 80f, height + 0.02f), color, -20);
+            }
+        }
+
+        /// <summary>
+        /// 방 뒤의 지역 그림(창과 깃발, 스테인드글라스, 큰 시계, 메사, 밤 숲, 황금 열주)을 옆으로 이어 붙인다.
+        /// 카메라보다 느리게 지나가서 멀리 있는 것처럼 보인다.
+        /// </summary>
+        private static void BackStrip(Transform parent, float width)
+        {
+            string name = "Back_" + _theme.Look;
+            if (!SceneryArt.Has(name)) return;
+            var strip = new GameObject("BackStrip");
+            strip.transform.SetParent(parent, false);
+            strip.AddComponent<ParallaxLayer>().Factor = BackParallax;
+            // 카메라가 방 끝에서 끝까지 움직여도 그림이 모자라지 않도록 양옆을 넉넉히 깐다.
+            float from = -40f;
+            float to = width * (1f - BackParallax) + 40f;
+            for (float x = from; x < to; x += BackTileWidth)
+            {
+                SceneryArt.Place(name, strip.transform, new Vector2(x, GroundTop - BackSink), Color.white, -17);
+            }
+        }
+
+        private static void Motes(Transform parent)
+        {
+            if (_theme.MoteColor.a <= 0f) return;
+            var go = new GameObject("AmbientMotes");
+            go.transform.SetParent(parent, false);
+            var motes = go.AddComponent<AmbientMotes>();
+            motes.Color = _theme.MoteColor;
+            motes.Drift = _theme.MoteDrift;
+            motes.Blink = _theme.MoteBlink;
+            motes.Count = _theme.MoteBlink ? 14 : 20;
+            motes.Size = _theme.MoteBlink ? 0.14f : 0.09f;
+            motes.Wander = _theme.MoteBlink ? 0.5f : 0.2f;
+        }
+
+        /// <summary>바닥 이끼 띠 위에 풀포기를 듬성듬성 돋운다. 바닥에 선 블록 밑은 건너뛴다.</summary>
+        private static void Grass(Transform parent, float left, float right)
+        {
+            for (float x = left + Random.Range(0.5f, 2f); x < right - 0.5f; x += Random.Range(1.5f, 4f))
+            {
+                if (Covered(x)) continue;
+                GroundArt.Place("Tuft", parent, GroundArt.Tuft, new Vector2(x, GroundTop - 0.03f), _theme.Cap, 2, Random.value < 0.5f);
+            }
+        }
+
+        private static bool Covered(float x)
+        {
+            for (int i = 0; i < GroundCovers.Count; i++)
+            {
+                if (x > GroundCovers[i].x - 0.6f && x < GroundCovers[i].y + 0.6f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 바닥 곳곳에 지역 소품(화로, 조각상, 촛대, 톱니 더미, 마른 나무, 빛나는 버섯, 해 수정 등)을 세운다.
+        /// 싸움 뒤에 그리고 충돌하지 않는다. 출구, 발판, 시작 자리 둘레는 비워 둔다.
+        /// </summary>
+        private static void Props(Transform parent, StageLayout layout)
+        {
+            string first = "Prop_" + _theme.Look + "_0";
+            if (!SceneryArt.Has(first)) return;
+            for (int i = 0; i < GroundSpans.Count; i++)
+            {
+                float left = GroundSpans[i].x;
+                float right = GroundSpans[i].y;
+                for (float x = left + Random.Range(2f, 6f); x < right - 1.5f; x += Random.Range(7f, 13f))
+                {
+                    if (Covered(x) || NearKeySpot(layout, x)) continue;
+                    string name = "Prop_" + _theme.Look + "_" + Random.Range(0, 3);
+                    SpriteRenderer prop = SceneryArt.Place(name, parent, new Vector2(x, GroundTop - 0.06f), PropTint, -6);
+                    if (prop == null) continue;
+                    prop.flipX = Random.value < 0.5f;
+                    SceneryArt.Light(prop.transform, name, new Color(1f, 0.8f, 0.5f, 0.2f), 1.5f, -5, prop.flipX);
+                }
+            }
+        }
+
+        private static bool NearKeySpot(StageLayout layout, float x)
+        {
+            if (layout.HasExit && Mathf.Abs(x - layout.ExitPosition.x) < 3f) return true;
+            if (Mathf.Abs(x - layout.PlayerSpawn.x) < 2f) return true;
+            for (int i = 0; i < layout.Plates.Count; i++)
+            {
+                if (Mathf.Abs(x - layout.Plates[i].x) < 2.5f) return true;
+            }
+            return false;
         }
 
         /// <summary>

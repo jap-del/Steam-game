@@ -170,12 +170,16 @@ Esc(컨트롤러는 Start)를 누르면 게임이 멈추고 일시 정지 메뉴
 - 4~6스테이지의 보스 넷(노을 사냥꾼, 해를 붙드는 거인, 굶주린 그림자, 끝나지 않는 밤)은 `Tools/ArtGen/realms.py`가 그린다. 첫 번째 해의 아이와 빛의 나는 주인공과 같은 몸이라 주인공 그림을 금빛과 흰빛으로 바꿔 쓴다.
 - 지형 이음매: 바닥에 바로 선 블록(계단 단, 기둥, 바위 언덕) 아래로는 바닥의 이끼 띠를 깔지 않고, 밑동에 그늘과 벽을 타고 오르는 풀포기를, 윗면 모서리에는 옆으로 흘러내린 이끼를 둔다. 떠 있는 발판에는 아랫면 그늘과 흘러내린 이끼가 있고, 낭떠러지 끝에서는 이끼가 절벽으로 흘러내린다(`GroundArt.cs`, `StageBuilder.cs`의 `GroundBlock`).
 - 문, 상점 물건, 제단, 투사체, 봉인석, 베기 효과, 돌과 이끼와 유리와 가시 타일은 색 없는 회색 그림이라 코드에서 정한 색으로 물든다. 그래서 스테이지마다 지형 색이 다르다.
+- 메인 화면은 게임 방과 따로 지은 무대다(`TitleStage.cs`): 해 질 녘 들판과 멈춘 한낮의 해, 멀리 성채와 시계탑, 절벽 위의 아이와 2초 늦게 따라 하는 그림자. 그림은 `Tools/ArtGen/title.py`.
+- 적 다섯 종은 지역마다 차림이 다르다(`Brute_Sanctum`, `Flyer_Forest`처럼 25가지). `Tools/ArtGen/variants.py`가 기본 그림(`enemies.py`)의 색과 머리 장식, 날개, 방패 무늬를 바꿔 그린다. 게임은 `StageBuilder.EnemySheet`로 지금 지역 그림을 고른다. 움직임과 공격, 신호 색은 같다.
+- 마을 사람은 네 가지 차림(`Villager`~`Villager4`)과 떠돌이 상인(`Merchant`)이 있다(`folk.py`). 상점의 천막과 진열대와 깔개는 `shop.py`가 그린다.
+- 지역 풍경(`Tools/ArtGen/scenery.py`): 지역마다 다른 문 틀(`Gate_Citadel` 등 6가지)에 창살(`GateBars`)과 소용돌이(`GatePortal`)를 겹친다. 방을 깨면 창살이 걷히고 소용돌이가 빛난다(`SceneryDecor.cs`의 `Gate`). 방 뒤에는 지역 그림(`Back_` 6가지: 성채의 창과 깃발, 성소의 스테인드글라스, 시계탑의 큰 시계, 협곡의 메사, 밤 숲, 요람의 황금 열주)이 카메라보다 느리게 지나가고, 바닥에는 지역 소품(`Prop_` 18가지)이 서 있으며, 먼지나 반딧불 같은 빛 알갱이가 떠다닌다. 소품과 문의 불빛 자리는 그림 도구가 `SceneryLights.cs`로 적어 준다.
 
 그림은 `Tools/ArtGen`의 파이썬 스크립트가 그린다(numpy와 Pillow 필요). `python3 Tools/ArtGen/build.py`를 실행하면 그림 판, `.meta`, `ArtCatalog.cs`를 다시 쓴다. `python3 Tools/ArtGen/scene.py`는 그림 판을 게임 화면처럼 합친 미리보기를 만든다. 그림 판이 없거나 크기가 목록과 다르면 예전 글자 격자 그림(`PixelSpriteData.cs`를 `PixelSprites.cs`가 Play 때 스프라이트로 만든다)으로 돌아간다.
 
 ### 소리와 타격감
 
-효과음은 소리 파일 없이 `Sfx.cs`가 사인파, 사각파, 잡음을 섞어 Play를 시작할 때 만든다. 소리마다 수치 한 줄이므로 `Sfx.cs`의 `Recipe`에서 높낮이와 길이를 바꾸면 된다. 전체 음량은 `MasterVolume`이다.
+효과음은 `Assets/Resources/Audio`의 `Sfx_소리이름.ogg` 파일이다. `Tools/MusicGen/sfx.py`가 여러 겹(타격, 쇳소리, 잔향)을 쌓아 만든다(`python3 Tools/MusicGen/sfx.py`, 미리 듣기는 `--preview 폴더`). 칼질과 맞히기는 세 벌씩 있어서 `Sfx.cs`가 그때마다 하나를 골라 같은 소리가 반복되지 않는다. 파일이 없는 소리는 예전처럼 `Sfx.cs`의 `Recipe`로 Play 때 만든다. 전체 음량은 `MasterVolume`이다.
 
 배경음악은 `Assets/Resources/Audio`의 OGG 파일이고, `MusicPlayer.cs`가 반복해서 튼다. 곡이 바뀔 때는 앞 곡이 작아지면서 새 곡이 커진다.
 

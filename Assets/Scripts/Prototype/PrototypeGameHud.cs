@@ -746,13 +746,13 @@ namespace SteamGame.Prototype
             {
                 DifficultyLevel level = Difficulty.Levels[i];
                 bool near = i == _nearDifficultyDoor;
-                Rect tag = DrawWorldTag(_layout.DifficultyDoors[i] + Vector2.up * 3f, level.Title, "난이도", level.DoorColor, null, near);
+                Rect tag = DrawWorldTag(_layout.DifficultyDoors[i] + Vector2.up * 3.8f, level.Title, "난이도", level.DoorColor, null, near);
                 if (near) DrawPrompt(tag, level.Description, InteractKey, "이 난이도로 시작");
             }
 
             if (_layout.HasEventDoor)
             {
-                DrawWorldTag(_layout.EventDoor + Vector2.up * 3f, "이벤트의 문", "잠겨 있다", Ui.TextDim, null, false, 0.75f);
+                DrawWorldTag(_layout.EventDoor + Vector2.up * 3.8f, "이벤트의 문", "잠겨 있다", Ui.TextDim, null, false, 0.75f);
             }
 
             if (_layout.HasAltar)
