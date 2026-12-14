@@ -1206,7 +1206,7 @@ namespace SteamGame.Prototype
             }
 
             // 상인은 천막 안 오른쪽 끝, 마지막 물건과 기둥 사이에 선다.
-            _merchant = CutsceneActor.Create("Merchant", parent, "Merchant", new Vector2(right + 2.1f, ground), -1, 7);
+            _merchant = CutsceneActor.Create("Merchant", parent, "Merchant", new Vector2(right + 1.85f, ground), -1, 7);
             _merchantPose = null;
         }
 
