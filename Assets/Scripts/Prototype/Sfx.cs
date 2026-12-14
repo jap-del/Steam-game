@@ -49,8 +49,9 @@ namespace SteamGame.Prototype
     }
 
     /// <summary>
-    /// 효과음과 보스전 음악. 소리 파일 없이, 사인파와 사각파와 잡음을 섞어 Play 때 만들어 낸다.
-    /// 소리마다 높낮이가 변하는 음 몇 개와 잡음 하나로 이루어진다. 수치는 Recipe에서 바꾼다.
+    /// 효과음과 보스전 음악. 효과음은 Resources/Audio/Sfx_이름.ogg 파일을 쓴다(Tools/MusicGen/sfx.py가 만든다).
+    /// 자주 듣는 소리(칼질, 맞히기)는 Sfx_Slash_2처럼 여러 벌이 있어서 칠 때마다 하나를 골라 같은 소리가 되풀이되지 않는다.
+    /// 파일이 없는 소리는 예전처럼 사인파와 사각파와 잡음을 섞어 만들어 낸다(Recipe).
     /// </summary>
     public static class Sfx
     {
@@ -85,12 +86,15 @@ namespace SteamGame.Prototype
             }
         }
 
-        private static readonly Dictionary<Sound, AudioClip> Clips = new Dictionary<Sound, AudioClip>();
+        private const string FilePrefix = "Audio/Sfx_";
+        /// <summary>한 소리의 여러 벌. 파일이 없으면 Recipe로 만든 한 벌.</summary>
+        private static readonly Dictionary<Sound, AudioClip[]> Clips = new Dictionary<Sound, AudioClip[]>();
         private static readonly Dictionary<Sound, float> LastPlayed = new Dictionary<Sound, float>();
         private static AudioSource _source;
         private static AudioSource _music;
         private static AudioClip _musicClip;
         private static uint _noiseState = 12345u;
+        private static uint _takeState = 2463534242u;
 
         /// <summary>Play를 시작할 때 한 번 부른다. host에 소리를 내는 부품을 붙인다.</summary>
         public static void Attach(GameObject host)
@@ -160,13 +164,43 @@ namespace SteamGame.Prototype
 
         private static AudioClip Get(Sound sound)
         {
-            AudioClip clip;
+            AudioClip[] takes;
             // 플레이를 멈추면 만든 소리가 사라지므로, 사라진 것은 다시 만든다.
-            if (Clips.TryGetValue(sound, out clip) && clip != null) return clip;
+            if (!Clips.TryGetValue(sound, out takes) || takes == null || takes.Length == 0 || takes[0] == null)
+            {
+                takes = LoadTakes(sound);
+                Clips[sound] = takes;
+            }
+            if (takes.Length == 0) return null;
+            if (takes.Length == 1) return takes[0];
+            // 게임의 무작위 값(방 만들기)과 섞이지 않게 따로 고른다.
+            _takeState ^= _takeState << 13;
+            _takeState ^= _takeState >> 17;
+            _takeState ^= _takeState << 5;
+            return takes[(int)(_takeState % (uint)takes.Length)];
+        }
 
-            clip = Recipe(sound);
-            Clips[sound] = clip;
-            return clip;
+        private static AudioClip[] LoadTakes(Sound sound)
+        {
+            var takes = new List<AudioClip>();
+            string name = sound.ToString();
+            AudioClip first = Resources.Load<AudioClip>(FilePrefix + name);
+            if (first != null)
+            {
+                takes.Add(first);
+                for (int k = 2; k <= 4; k++)
+                {
+                    AudioClip more = Resources.Load<AudioClip>(FilePrefix + name + "_" + k);
+                    if (more == null) break;
+                    takes.Add(more);
+                }
+            }
+            else
+            {
+                AudioClip made = Recipe(sound);
+                if (made != null) takes.Add(made);
+            }
+            return takes.ToArray();
         }
 
         // Build(이름, 길이, 음들, 잡음 음량, 잡음 감쇠, 잡음 밝기(1이면 날카롭고 작을수록 둔탁함), 잡음이 부풀었다 꺼지는지)
