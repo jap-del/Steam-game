@@ -22,7 +22,7 @@ namespace SteamGame.Prototype
 
         private const float StepRealLimit = 300f;
         private const float TotalRealLimit = 60f * 60f;
-        private const int MaxShots = 120;
+        private const int MaxShots = 140;
 
         private sealed class Issue
         {
@@ -908,6 +908,12 @@ namespace SteamGame.Prototype
             KillAll();
             yield return Frames(2);
             Check(_game.SmokeBosses.Count == 0, "Bosses still alive after killing them.");
+            // 보스가 쓰러지는 순간의 빛살(두 곳만 찍는다).
+            if (room == 6 && (stage == 1 || stage == 4))
+            {
+                yield return Real(0.45f);
+                yield return Shot("boss-down-" + stage);
+            }
             yield return WaitScene(id, expectScene, "boss scene " + id);
             if (expectScene) Check(Story.Seen(id), "Scene " + id + " was not marked as seen.");
             yield return Until(() => _game.SmokeDoorOpen, 5f);
