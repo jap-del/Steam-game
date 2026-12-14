@@ -110,7 +110,10 @@ namespace SteamGame.Prototype
             /// <summary>null이면 체력 회복 물약이다.</summary>
             public Upgrade Upgrade;
             public bool Sold;
+            /// <summary>진열대 위에 떠 있는 물건 그림. 팔리면 어둡게 한다.</summary>
             public SpriteRenderer Pedestal;
+            /// <summary>물건 뒤의 빛 번짐. 팔리면 끈다.</summary>
+            public SpriteRenderer Glow;
         }
 
         /// <summary>퍼즐방의 발판 하나.</summary>
@@ -124,6 +127,14 @@ namespace SteamGame.Prototype
         private readonly List<Enemy> _enemies = new List<Enemy>();
         private readonly List<Popup> _popups = new List<Popup>();
         private readonly List<ShopItem> _shopItems = new List<ShopItem>();
+        /// <summary>상점방의 떠돌이 상인. 상점방에만 있다.</summary>
+        private CutsceneActor _merchant;
+        private string _merchantPose;
+        private float _merchantBowUntil;
+        private static readonly Color PotionGlow = new Color(1f, 0.4f, 0.45f, 0.38f);
+        private static readonly Color CrystalGlow = new Color(0.5f, 0.8f, 1f, 0.38f);
+        private static readonly Color ShardGlow = new Color(0.75f, 0.5f, 1f, 0.42f);
+        private static readonly Color LampGlow = new Color(1f, 0.78f, 0.42f, 0.2f);
         private readonly List<Plate> _plates = new List<Plate>();
         private GameObject _root;
         private StageLayout _layout;
@@ -474,8 +485,7 @@ namespace SteamGame.Prototype
             for (int i = 0; i < _shopItems.Count && i < 31; i++)
             {
                 if ((data.SoldMask & (1 << i)) == 0) continue;
-                _shopItems[i].Sold = true;
-                if (_shopItems[i].Pedestal != null) _shopItems[i].Pedestal.color = new Color(0.25f, 0.25f, 0.3f, 1f);
+                MarkSold(_shopItems[i]);
             }
             if (data.AltarUsed)
             {
@@ -536,6 +546,7 @@ namespace SteamGame.Prototype
             _enemies.Clear();
             _popups.Clear();
             _shopItems.Clear();
+            _merchant = null;
             _plates.Clear();
             _choices = null;
             _bosses.Clear();
@@ -1124,6 +1135,7 @@ namespace SteamGame.Prototype
         private void BuildShop(Transform parent)
         {
             if (_layout.Type != RoomType.Shop || _layout.ShopSlots.Count == 0) return;
+            BuildShopStall(parent);
 
             // 첫 자리는 항상 체력 회복, 나머지는 무작위 강화. 마지막 강화는 그림자 조각으로 산다.
             List<Upgrade> upgrades = UpgradePool.Pick(Stats, _layout.ShopSlots.Count - 1);
@@ -1150,12 +1162,71 @@ namespace SteamGame.Prototype
                     continue;
                 }
 
-                Vector2 size = new Vector2(1f, 1f);
-                Color color = item.Upgrade == null ? new Color(0.9f, 0.35f, 0.4f, 1f) : new Color(0.5f, 0.75f, 1f, 1f);
-                item.Pedestal = PrototypeArt.CreateBox("ShopItem", parent, FeetToCenter(item.Position, size), size, color, 2);
+                // 진열대 하나에 물건 하나. 물건은 진열대 위에 떠서 빛난다.
+                var standSize = new Vector2(1.25f, 0.875f);
+                SpriteRenderer stand = PrototypeArt.CreateBox("ShopStand", parent, FeetToCenter(item.Position, standSize), standSize, Color.white, 3);
+                PixelSprites.Dress(stand, "ShopStand", standSize);
+
+                Vector2 size = new Vector2(0.9f, 0.9f);
+                Vector2 hover = item.Position + new Vector2(0f, standSize.y + 0.55f);
+                Color glow = item.Upgrade == null ? PotionGlow : (item.PaysShards ? ShardGlow : CrystalGlow);
+                item.Glow = HazardArt.Create("ShopGlow", parent, hover, new Vector2(1.9f, 1.9f), HazardArt.Soft, glow, 4);
+                item.Glow.gameObject.AddComponent<LampFlicker>();
+                Color color = item.Upgrade == null ? new Color(0.95f, 0.4f, 0.45f, 1f) : (item.PaysShards ? new Color(0.78f, 0.6f, 1f, 1f) : new Color(0.55f, 0.8f, 1f, 1f));
+                item.Pedestal = PrototypeArt.CreateBox("ShopItem", parent, hover, size, color, 5);
                 PixelSprites.Dress(item.Pedestal, item.Upgrade == null ? "Potion" : "Crystal", size);
+                item.Pedestal.gameObject.AddComponent<HoverBob>();
                 _shopItems.Add(item);
             }
+        }
+
+        /// <summary>상인의 천막: 줄무늬 차양, 선반, 등불, 깔개. 물건 셋 뒤에 걸친다. 상인은 천막 오른쪽, 출구 앞에 선다.</summary>
+        private void BuildShopStall(Transform parent)
+        {
+            float left = _layout.ShopSlots[0].x;
+            float right = _layout.ShopSlots[_layout.ShopSlots.Count - 1].x;
+            float center = (left + right) * 0.5f;
+            float ground = _layout.ShopSlots[0].y;
+
+            var stallSize = new Vector2(15f, 6.25f);
+            SpriteRenderer stall = PrototypeArt.CreateBox("ShopStall", parent, new Vector2(center, ground + stallSize.y * 0.5f), stallSize, Color.white, -8);
+            PixelSprites.Dress(stall, "ShopStall", stallSize);
+            var rugSize = new Vector2(14f, 0.3125f);
+            SpriteRenderer rug = PrototypeArt.CreateBox("ShopRug", parent, new Vector2(center, ground + rugSize.y * 0.5f - 0.06f), rugSize, Color.white, 2);
+            PixelSprites.Dress(rug, "ShopRug", rugSize);
+
+            // 차양에 매단 등불 셋(그림의 96, 240, 384픽셀)이 둘레를 따뜻하게 비춘다.
+            float stallLeft = center - stallSize.x * 0.5f;
+            float lampY = ground + stallSize.y - 79f / ArtLibrary.PixelsPerUnit;
+            float[] lamps = { 96f, 240f, 384f };
+            for (int i = 0; i < lamps.Length; i++)
+            {
+                var at = new Vector2(stallLeft + lamps[i] / ArtLibrary.PixelsPerUnit, lampY);
+                SpriteRenderer light = HazardArt.Create("ShopLamp", parent, at, new Vector2(3.2f, 3.2f), HazardArt.Soft, LampGlow, -7);
+                light.gameObject.AddComponent<LampFlicker>();
+            }
+
+            _merchant = CutsceneActor.Create("Merchant", parent, "Merchant", new Vector2(right + 4.2f, ground), -1, 7);
+            _merchantPose = null;
+        }
+
+        /// <summary>상인은 손님이 물건 앞에 서면 물건 이야기를 하고, 사 가면 고개 숙여 인사한다.</summary>
+        private void UpdateMerchant()
+        {
+            if (_merchant == null) return;
+            string pose = Time.time < _merchantBowUntil ? "bow" : (_nearItem != null ? "talk" : "idle");
+            if (pose == _merchantPose) return;
+            _merchantPose = pose;
+            if (pose == "bow") _merchant.Restart(pose);
+            else _merchant.Play(pose);
+            if (_player != null) _merchant.FaceTowards(_player.Position.x);
+        }
+
+        private static void MarkSold(ShopItem item)
+        {
+            item.Sold = true;
+            if (item.Pedestal != null) item.Pedestal.color = new Color(0.25f, 0.25f, 0.3f, 0.7f);
+            if (item.Glow != null) item.Glow.enabled = false;
         }
 
         private void SpendShards(int amount)
@@ -1167,6 +1238,7 @@ namespace SteamGame.Prototype
 
         private void UpdateShop()
         {
+            UpdateMerchant();
             _nearItem = null;
             for (int i = 0; i < _shopItems.Count; i++)
             {
@@ -1212,8 +1284,8 @@ namespace SteamGame.Prototype
 
             if (_nearItem.PaysShards) SpendShards(_nearItem.Price);
             else _gold -= _nearItem.Price;
-            _nearItem.Sold = true;
-            _nearItem.Pedestal.color = new Color(0.25f, 0.25f, 0.3f, 1f);
+            MarkSold(_nearItem);
+            _merchantBowUntil = Time.time + 1.2f;
             if (_nearItem.Upgrade == null) _player.Heal(2);
             else _nearItem.Upgrade.Apply(Stats, _player);
             ShowPopup(above, _nearItem.Title + " 구매", new Color(0.6f, 1f, 0.7f, 1f));

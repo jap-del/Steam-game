@@ -722,7 +722,8 @@ namespace SteamGame.Prototype
             for (int i = 0; i < _shopItems.Count; i++)
             {
                 ShopItem item = _shopItems[i];
-                Vector2 above = item.Position + Vector2.up * 1.55f;
+                // 물건이 진열대 위에 떠 있으므로 이름표는 그 위에 단다.
+                Vector2 above = item.Position + Vector2.up * 2.6f;
                 if (item.Sold)
                 {
                     DrawWorldTag(above, "판매 완료", null, Color.white, null, false, 0.5f);

@@ -193,6 +193,15 @@ namespace SteamGame.Prototype
                 case "TitleNear":
                     return new ArtSheetInfo("TitleNear", 640, 160, 0, 1, 1, false, 320f, 80f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "ShopStall":
+                    return new ArtSheetInfo("ShopStall", 480, 200, 0, 1, 1, false, 240f, 100f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "ShopStand":
+                    return new ArtSheetInfo("ShopStand", 40, 28, 0, 1, 1, false, 20f, 14f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "ShopRug":
+                    return new ArtSheetInfo("ShopRug", 448, 10, 0, 1, 1, false, 224f, 5f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
                 case "Door":
                     return new ArtSheetInfo("Door", 52, 84, 0, 1, 1, false, 26f, 42f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });

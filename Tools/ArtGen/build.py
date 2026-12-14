@@ -18,6 +18,7 @@ import folk
 import village
 import title
 import variants
+import shop
 from px import recolor
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets'))
@@ -389,6 +390,9 @@ def main():
         export_static(name, fn())
 
     for name, fn in title.ALL.items():
+        export_static(name, fn())
+
+    for name, fn in shop.ALL.items():
         export_static(name, fn())
 
     targets = {'Stone': 200, 'Cap': 212, 'Glass': 190}
