@@ -16,6 +16,7 @@ import realms
 import statics
 import folk
 import village
+import title
 from px import recolor
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets'))
@@ -373,6 +374,9 @@ def main():
         export_character(name, fr, FOLK_ORDER, feet_pivot(fr['idle'], cx))
 
     for name, fn in village.ALL.items():
+        export_static(name, fn())
+
+    for name, fn in title.ALL.items():
         export_static(name, fn())
 
     targets = {'Stone': 200, 'Cap': 212, 'Glass': 190}

@@ -97,6 +97,15 @@ namespace SteamGame.Prototype
                 case "WindKey":
                     return new ArtSheetInfo("WindKey", 24, 36, 0, 1, 1, false, 12f, 18f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "TitleFar":
+                    return new ArtSheetInfo("TitleFar", 1216, 240, 0, 1, 1, false, 608f, 120f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "TitleMid":
+                    return new ArtSheetInfo("TitleMid", 1216, 224, 0, 1, 1, false, 608f, 112f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "TitleNear":
+                    return new ArtSheetInfo("TitleNear", 640, 160, 0, 1, 1, false, 320f, 80f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
                 case "Door":
                     return new ArtSheetInfo("Door", 52, 84, 0, 1, 1, false, 26f, 42f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });
