@@ -26,6 +26,8 @@ namespace SteamGame.Prototype
 
         /// <summary>보스가 쓰러진 장면에서 화면 끝과 가장 바깥 인물 사이에 남길 여백(쓰러진 몸의 절반 너비 포함).</summary>
         private const float FallenFrameMargin = 2f;
+        /// <summary>쓰러진 보스를 데려가는 빛기둥의 굵기(유닛).</summary>
+        private const float PillarWidth = 2.6f;
         /// <summary>도입 장면의 마을 무대가 놓이는 곳. 방과 겹치지 않게 아주 아래쪽이다.</summary>
         private static readonly Vector2 VillageOrigin = new Vector2(0f, -400f);
         /// <summary>꺼지지 않는 한낮의 하늘.</summary>
@@ -472,6 +474,8 @@ namespace SteamGame.Prototype
         {
             if (_player == null || _anchor == null) yield break;
             SetUpChildInRoom();
+            if (_spotlight == null) _spotlight = CinematicSpotlight.Begin(_camera, SpotlightColor, SpotlightStrength * 0.75f);
+            _sceneTitle = StageBuilder.AreaNameFor(_stage) + "|그림자 닻";
             Vector2 keyFeet = _anchorFeet;
             SpriteRenderer anchor = _anchor;
             Color anchorColor = anchor.color;
@@ -776,6 +780,9 @@ namespace SteamGame.Prototype
         {
             if (_player == null) yield break;
             SetUpChildInRoom();
+            // 영화처럼: 화면 가장자리가 어둠에 잠기고 위쪽 띠에 지역과 보스 이름이 뜬다.
+            if (_spotlight == null) _spotlight = CinematicSpotlight.Begin(_camera, SpotlightColor, SpotlightStrength);
+            if (!string.IsNullOrEmpty(_fallenTitle)) _sceneTitle = StageBuilder.AreaNameFor(_stage) + "|" + _fallenTitle;
             Vector2 boss = FallenCenter();
             _child.FaceTowards(boss.x);
             // 아이와 쓰러진 보스가 모두 화면에 들어오게 한다. 쌍둥이 수문장처럼 둘이 떨어져 쓰러져도 둘 다 보인다.
@@ -819,6 +826,13 @@ namespace SteamGame.Prototype
             if (_fallen.Count == 0) yield break;
             Sfx.Play(Sound.Chime, 0.7f);
             var list = new List<CutsceneActor>(_fallen);
+            // 하늘에서 빛기둥이 내려와 쓰러진 보스를 데려간다.
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (list[i] == null || _sceneRoot == null) continue;
+                Color color = colors.Length > 0 ? colors[i % colors.Length] : Color.white;
+                Cinematics.Pillar(_sceneRoot.transform, list[i].Feet, color, PillarWidth, 2.4f);
+            }
             yield return Tween(1.5f, t =>
             {
                 for (int i = 0; i < list.Count; i++)

@@ -1526,7 +1526,17 @@ namespace SteamGame.Prototype
                 OnBossesDefeated();
             }
 
-            if (enemy.IsBoss) Feel.BossDied(enemy.transform.position, enemy.BaseColor);
+            if (enemy.IsBoss)
+            {
+                Feel.BossDied(enemy.transform.position, enemy.BaseColor);
+                // 쓰러지는 보스 뒤에서 빛살이 터지며 천천히 돈다.
+                if (_root != null)
+                {
+                    Color rays = Color.Lerp(enemy.BaseColor, Color.white, 0.55f);
+                    rays.a = 0.8f;
+                    Cinematics.Rays(_root.transform, enemy.transform.position, rays, enemy.IsFinalBoss ? 16f : 12f, 2.4f);
+                }
+            }
             else Feel.EnemyDied(enemy.transform.position, enemy.BaseColor);
 
             if (_enemies.Count == 0 && _player != null)

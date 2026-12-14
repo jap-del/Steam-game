@@ -63,6 +63,8 @@ namespace SteamGame.Prototype
         private float _echoOffsetFade;
         private float _echoSince;
 
+        /// <summary>그림 판 이름(Player, Elder, 보스 종류 같은 것). 대사창 초상화를 고를 때 쓴다.</summary>
+        public string Sheet { get; private set; }
         public Vector2 Feet => transform.position;
         public int Facing => _facing;
         public bool Moving => _moving;
@@ -82,6 +84,7 @@ namespace SteamGame.Prototype
             go.transform.position = new Vector3(feet.x, feet.y, 0f);
 
             var actor = go.AddComponent<CutsceneActor>();
+            actor.Sheet = sheet;
             actor._sprite = PrototypeArt.CreateBox("Body", go.transform, Vector2.zero, Vector2.one, Color.white, sortingOrder);
             actor._rig = PixelRig.Attach(actor._sprite, sheet, Vector2.zero);
             if (actor._rig != null)

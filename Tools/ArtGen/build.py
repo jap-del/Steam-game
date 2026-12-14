@@ -21,6 +21,7 @@ import variants
 import shop
 import scenery
 import terrain
+import portraits
 from px import recolor
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Assets'))
@@ -442,6 +443,10 @@ def main():
             export_static(name, img, (0.0, img.shape[0] / 2.0))
         else:
             export_static(name, img)
+
+    # Dialogue portraits cut from each speaker's idle drawing.
+    for name, img in portraits.all_portraits().items():
+        export_static(name, img)
 
     targets = {'Stone': 200, 'Cap': 212, 'Glass': 190}
     for name, fn in statics.ALL.items():

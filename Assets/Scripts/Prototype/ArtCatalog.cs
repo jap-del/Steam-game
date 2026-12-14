@@ -370,6 +370,66 @@ namespace SteamGame.Prototype
                 case "PlatEnd_Cradle":
                     return new ArtSheetInfo("PlatEnd_Cradle", 8, 16, 0, 1, 1, false, 0f, 8f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_Player":
+                    return new ArtSheetInfo("Portrait_Player", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_MidBoss":
+                    return new ArtSheetInfo("Portrait_MidBoss", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_Boss":
+                    return new ArtSheetInfo("Portrait_Boss", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_TwinSun":
+                    return new ArtSheetInfo("Portrait_TwinSun", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_TwinMoon":
+                    return new ArtSheetInfo("Portrait_TwinMoon", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_LightLord":
+                    return new ArtSheetInfo("Portrait_LightLord", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_ClockKnight":
+                    return new ArtSheetInfo("Portrait_ClockKnight", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_ClockMaster":
+                    return new ArtSheetInfo("Portrait_ClockMaster", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_DuskHunter":
+                    return new ArtSheetInfo("Portrait_DuskHunter", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_SunGiant":
+                    return new ArtSheetInfo("Portrait_SunGiant", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_HungryShadow":
+                    return new ArtSheetInfo("Portrait_HungryShadow", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_EndlessNight":
+                    return new ArtSheetInfo("Portrait_EndlessNight", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_FirstChild":
+                    return new ArtSheetInfo("Portrait_FirstChild", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_LightSelf":
+                    return new ArtSheetInfo("Portrait_LightSelf", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_Elder":
+                    return new ArtSheetInfo("Portrait_Elder", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_Villager":
+                    return new ArtSheetInfo("Portrait_Villager", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_Villager2":
+                    return new ArtSheetInfo("Portrait_Villager2", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_Villager3":
+                    return new ArtSheetInfo("Portrait_Villager3", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_Villager4":
+                    return new ArtSheetInfo("Portrait_Villager4", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
+                case "Portrait_Merchant":
+                    return new ArtSheetInfo("Portrait_Merchant", 48, 48, 0, 1, 1, false, 24f, 24f,
+                        new[] { new ArtClip("idle", 0, 1, 1f, true) });
                 case "Door":
                     return new ArtSheetInfo("Door", 52, 84, 0, 1, 1, false, 26f, 42f,
                         new[] { new ArtClip("idle", 0, 1, 1f, true) });
