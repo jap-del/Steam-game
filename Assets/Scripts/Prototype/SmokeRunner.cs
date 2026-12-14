@@ -749,6 +749,14 @@ namespace SteamGame.Prototype
             yield return Game(1f, 4f);
             Check(_game.SmokeEnemies.Count == 0, "Enemies left after killing all: " + _game.SmokeEnemies.Count);
             Check(_game.SmokeDoorOpen, "Door did not open after the room was cleared.");
+            if (_game.SmokeRoom == 1)
+            {
+                // 스테이지마다 한 번, 창살이 걷히고 빛나는 문을 가까이에서 찍는다(닿지는 않게 조금 떨어져 선다).
+                Vector2 door = _game.SmokeDoorFeet;
+                _game.Player.SmokeTeleport(door + new Vector2(-3f, PlayerController.BodySize.y * 0.5f + 0.05f));
+                yield return Real(1.2f);
+                yield return Shot("door-" + _game.SmokeStage);
+            }
         }
 
         private int CountFoes()
